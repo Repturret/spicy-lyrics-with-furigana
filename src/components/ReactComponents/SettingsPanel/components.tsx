@@ -1,4 +1,5 @@
 import React, { forwardRef, useContext, useRef } from "react";
+import { t } from "../../../utils/i18n.ts";
 import { searchTerms } from "./model.ts";
 
 /**
@@ -162,7 +163,7 @@ export function Select({
     >
       {options.map((opt, i) => (
         <option key={opt} value={opt}>
-          {labels?.[i] ?? opt}
+          {t(labels?.[i] ?? opt)}
         </option>
       ))}
     </select>
@@ -270,7 +271,7 @@ export function Slider({
             className="sl-sp-slider-reset"
             onClick={() => onChange(defaultValue!)}
           >
-            Reset
+            {t("Reset")}
           </button>
         )}
       </div>
@@ -286,7 +287,7 @@ export const SearchBar = forwardRef<
     onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
     placeholder?: string;
   }
->(function SearchBar({ value, onChange, onKeyDown, placeholder = "Search settings" }, ref) {
+>(function SearchBar({ value, onChange, onKeyDown, placeholder = t("Search settings") }, ref) {
   return (
     <div className="sl-sp-search-wrap">
       <svg
@@ -313,7 +314,7 @@ export const SearchBar = forwardRef<
         ref={ref}
         className="sl-sp-search"
         type="search"
-        aria-label="Search all settings"
+        aria-label={t("Search all settings")}
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.currentTarget.value)}
@@ -325,7 +326,7 @@ export const SearchBar = forwardRef<
           type="button"
           className="sl-sp-search-clear"
           onClick={() => onChange("")}
-          aria-label="Clear search"
+          aria-label={t("Clear search")}
         >
           <svg
             width="10"

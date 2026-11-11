@@ -8,6 +8,7 @@ import {
   type ResolvedExperiment,
   setExperiment,
 } from "../../../utils/experiments.ts";
+import { t } from "../../../utils/i18n.ts";
 import { $backgroundStyle } from "../../../utils/stores.ts";
 import { BACKGROUND_STYLE_LABELS } from "./BackgroundSection.tsx";
 import { Row, Toggle } from "./components.tsx";
@@ -92,7 +93,7 @@ export function SyncStatus() {
       aria-hidden={!syncing}
     >
       <span className="sl-sp-sync-spinner" aria-hidden="true" />
-      Checking for changes
+      {t("Checking for changes")}
     </span>
   );
 }
@@ -104,7 +105,9 @@ const CONFLICTS: Partial<Record<ExperimentId, () => string | false>> = {
     const style = useStore($backgroundStyle);
     return (
       style !== "dynamic" &&
-      `Not showing: Background is set to ${BACKGROUND_STYLE_LABELS[style] ?? style}. Switch it to Dynamic (Kawarp) to use this.`
+      t("Not showing: Background is set to {style}. Switch it to Dynamic (Kawarp) to use this.", {
+        style: t(BACKGROUND_STYLE_LABELS[style] ?? style),
+      })
     );
   },
 };
@@ -141,7 +144,7 @@ export function ExperimentRow({
       <span
         ref={badgeRef}
         className="sl-sp-forced-badge"
-        title="Set by Spicy Lyrics, so it can't be changed here."
+        title={t("Set by Spicy Lyrics, so it can't be changed here.")}
       >
         <svg width="9" height="10" viewBox="0 0 9 10" fill="none" aria-hidden="true">
           <rect x="0.75" y="4.25" width="7.5" height="5" rx="1.25" fill="currentColor" />
@@ -151,20 +154,20 @@ export function ExperimentRow({
             strokeWidth="1.3"
           />
         </svg>
-        {forced ? "Forced on" : "Forced off"}
+        {forced ? t("Forced on") : t("Forced off")}
       </span>
     );
 
   return (
     <Row
       label={label}
-      description={experiment.description}
+      description={t(experiment.description)}
       badge={badge}
       note={(enabled && conflict) || undefined}
     >
       <div className="sl-sp-sync-gate" data-syncing={syncing || undefined} ref={rowRef}>
         <Toggle
-          label={experiment.label}
+          label={t(experiment.label)}
           checked={enabled}
           onChange={(v) => setExperiment(experiment.id, v)}
           locked={forced !== undefined}

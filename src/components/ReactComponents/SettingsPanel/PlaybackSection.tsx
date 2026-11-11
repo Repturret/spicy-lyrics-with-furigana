@@ -8,6 +8,7 @@ import {
   $smoothScrolling,
 } from "../../../utils/stores.ts";
 import { $experiment, getExperiment } from "../../../utils/experiments.ts";
+import { t } from "../../../utils/i18n.ts";
 import { Slider, Toggle } from "./components.tsx";
 import { PlaybackIcon } from "./icons.tsx";
 import type { GroupDef, SectionDef } from "./model.ts";
@@ -66,7 +67,9 @@ const groups: GroupDef[] = [
           return (
             simple &&
             refreshed &&
-            `${getExperiment("refreshedSimpleLyrics").label} scrolls the lyrics its own way while Simple Lyrics Mode is on.`
+            t("{label} scrolls the lyrics its own way while Simple Lyrics Mode is on.", {
+              label: t(getExperiment("refreshedSimpleLyrics").label),
+            })
           );
         },
         Control: ({ disabled, label }) => (

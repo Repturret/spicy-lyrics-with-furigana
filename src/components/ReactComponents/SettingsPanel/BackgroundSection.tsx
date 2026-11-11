@@ -7,6 +7,7 @@ import {
   type BackgroundStyle,
 } from "../../../utils/stores.ts";
 import { $experiment, getExperiment } from "../../../utils/experiments.ts";
+import { t } from "../../../utils/i18n.ts";
 import { Select, Slider, Toggle } from "./components.tsx";
 import { BackgroundIcon } from "./icons.tsx";
 import type { GroupDef, SectionDef } from "./model.ts";
@@ -36,7 +37,10 @@ const groups: GroupDef[] = [
           return (
             style !== "dynamic" &&
             canvasStage &&
-            `${getExperiment("canvasImmersive").label} only plays over Dynamic (Kawarp), so it won't show with ${BACKGROUND_STYLE_LABELS[style] ?? "this background"}.`
+            t("{label} only plays over Dynamic (Kawarp), so it won't show with {style}.", {
+              label: t(getExperiment("canvasImmersive").label),
+              style: t(BACKGROUND_STYLE_LABELS[style] ?? "this background"),
+            })
           );
         },
         Control: ({ label }) => (
