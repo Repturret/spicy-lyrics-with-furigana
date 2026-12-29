@@ -1,0 +1,11 @@
+{
+  "name": "spicy-furigana",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.ts"
+  },
+  "dependencies": {
+    "kuromoji": "0.1.2"
+  }
+}

@@ -9,6 +9,8 @@ import type { KanjiRun } from "./types.ts";
 const RUBY_CLASS = "SL_Furigana";
 const LINE_TEXT_CLASS = "SL_LineText";
 const HAS_FURIGANA_CLASS = "SL_HasFurigana";
+// A romanization shown on a row of its own inside the line; not part of the lyric text.
+const ROMANIZED_ROW_CLASS = "RomanizedRow";
 
 /** One element whose text can carry readings, and where that text sits in its line's text. */
 export type Part = { element: HTMLElement; text: string; start: number };
@@ -84,6 +86,7 @@ function portionsByPart(parts: Part[], runs: KanjiRun[]): Portion[][] {
 
 function fill(element: HTMLElement, text: string, portions: Portion[]): void {
   originalText.set(element, text);
+  const document = element.ownerDocument;
   if (portions.length === 0) {
     if (element.firstElementChild) element.textContent = text;
     return;
@@ -104,15 +107,22 @@ function fill(element: HTMLElement, text: string, portions: Portion[]): void {
   element.replaceChildren(content);
 }
 
+const lyricNodes = (line: HTMLElement): ChildNode[] =>
+  [...line.childNodes].filter(
+    (node) => !(node as Element).classList?.contains(ROMANIZED_ROW_CLASS)
+  );
+
 // A line without word elements is a flex container, where loose text and ruby would each become an
 // item of their own and stop wrapping as one sentence. One span keeps it a single item.
 function lineTextHolder(line: HTMLElement): HTMLElement {
   const existing = line.querySelector<HTMLElement>(`:scope > .${LINE_TEXT_CLASS}`);
   if (existing) return existing;
-  const holder = document.createElement("span");
+  const holder = line.ownerDocument.createElement("span");
   holder.className = LINE_TEXT_CLASS;
-  holder.textContent = line.textContent;
-  line.replaceChildren(holder);
+  const nodes = lyricNodes(line);
+  holder.textContent = nodes.map((node) => node.textContent).join("");
+  nodes.forEach((node) => node.remove());
+  line.prepend(holder);
   return holder;
 }
 
@@ -120,8 +130,12 @@ function lineTextHolder(line: HTMLElement): HTMLElement {
 export function readLine(line: HTMLElement): LineView {
   const words = line.querySelectorAll<HTMLElement>(".word, .letterGroup");
   if (words.length === 0) {
-    const holder = line.querySelector<HTMLElement>(`:scope > .${LINE_TEXT_CLASS}`) ?? line;
-    const text = textOf(holder);
+    const holder = line.querySelector<HTMLElement>(`:scope > .${LINE_TEXT_CLASS}`);
+    const text = holder
+      ? textOf(holder)
+      : lyricNodes(line)
+          .map((node) => node.textContent)
+          .join("");
     return { element: line, text, parts: [{ element: line, text, start: 0 }] };
   }
 
