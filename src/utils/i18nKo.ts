@@ -205,6 +205,9 @@ export const KO: Record<string, string> = {
   "Background Vocal Pop-Out": "백그라운드 보컬 튀어나오기",
   "Background vocal lines stay tucked away under their line until it's sung, then slide out from beneath it while the lines below make room, and tuck back in once both are done. Only applies in Simple Lyrics Mode with Refreshed Simple Lyrics Mode on. Disable to keep every background vocal line on screen at all times.":
     "백그라운드 보컬 줄은 본 줄이 불릴 때까지 그 아래에 숨어 있다가, 불리면 아래 줄들이 자리를 내주는 동안 밑에서 미끄러져 나오고, 둘 다 끝나면 다시 들어갑니다. 간단 가사 모드에서 새로워진 간단 가사 모드가 켜져 있을 때만 적용됩니다. 끄면 모든 백그라운드 보컬 줄이 항상 화면에 보입니다.",
+  Furigana: "후리가나",
+  "Shows the kana reading above the kanji in Japanese lyrics. The lines are sent to Google Translate to check how they are read. Disable to show the lyrics as written.":
+    "일본어 가사의 한자 위에 가나 읽기를 보여 줍니다. 읽기를 확인하기 위해 가사 줄을 Google 번역에 보냅니다. 끄면 가사를 원문 그대로 보여 줍니다.",
   "Keep Overlapping Lines": "겹치는 줄 유지",
   "In Minimal Lyrics Mode, a line that ends while one above it is still being sung (overlapping lines, background vocals) stays on screen, dimmed, instead of fading out early. Disable to fade every sung line out as soon as it ends.":
     "최소 가사 모드에서, 위 줄이 아직 불리는 동안 끝난 줄(겹치는 줄, 백그라운드 보컬)을 일찍 사라지게 하지 않고 흐리게 화면에 남깁니다. 끄면 모든 부른 줄이 끝나는 즉시 사라집니다.",

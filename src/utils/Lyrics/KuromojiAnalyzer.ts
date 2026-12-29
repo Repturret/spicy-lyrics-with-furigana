@@ -5,12 +5,14 @@ RetrievePackage("Kuromoji", "1.0.0", "js")
   .catch(() => {});
 
 let Analyzer: any;
+// Shared by every caller, so asking again while the dictionary loads does not build it twice.
+let loading: Promise<void> | undefined;
 export const init = (): Promise<void> => {
   if (Analyzer !== undefined) {
     return Promise.resolve();
   }
 
-  return new Promise(async (resolve, reject) => {
+  loading ??= new Promise<void>(async (resolve, reject) => {
     await RetrievePackage("Kuromoji", "1.0.0", "js");
     while (!(window as any).kuromoji) {
       await new Promise((r) => setTimeout(r, 50));
@@ -26,6 +28,11 @@ export const init = (): Promise<void> => {
       resolve();
     });
   });
+  // A failed load is not kept, so the next caller can try again.
+  loading.catch(() => {
+    loading = undefined;
+  });
+  return loading;
 };
 export const parse = (text = ""): Promise<any> => {
   if (text.trim() === "" || Analyzer === undefined) {

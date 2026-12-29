@@ -158,6 +158,13 @@ export const EXPERIMENTS = [
     default: true,
     pageClass: "Exp_KeepOverlappingLines",
   },
+  {
+    id: "furigana",
+    label: "Furigana",
+    description:
+      "Shows the kana reading above the kanji in Japanese lyrics. The lines are sent to Google Translate to check how they are read. Disable to show the lyrics as written.",
+    default: true,
+  },
 ] as const satisfies readonly Experiment[];
 
 /** A registry entry, narrowed to its literal `id`. */

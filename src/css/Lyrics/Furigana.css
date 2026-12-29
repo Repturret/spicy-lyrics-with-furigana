@@ -1,0 +1,20 @@
+/* Kana readings over kanji. The reading takes its fill from the word or line it is set in. */
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line ruby {
+  ruby-align: center;
+}
+
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line rt {
+  font-size: 0.42em;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* A word carrying a reading is taller than its neighbours. The line and the flex groups inside it
+   have to line them up on their text rather than their tops. */
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line.SL_HasFurigana,
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line.SL_HasFurigana .word-group,
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line.SL_HasFurigana .letterGroup {
+  align-items: baseline;
+}
