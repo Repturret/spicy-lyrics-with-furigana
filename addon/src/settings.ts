@@ -9,6 +9,7 @@ export type TranslationSettings = {
   models: Partial<Record<LlmProvider, string>>;
   keys: Partial<Record<LlmProvider, string>>;
   revision: boolean;
+  aiReadings: boolean;
   prompt: string;
 };
 
@@ -27,6 +28,7 @@ const DEFAULTS: TranslationSettings = {
   models: {},
   keys: {},
   revision: true,
+  aiReadings: true,
   prompt: "",
 };
 

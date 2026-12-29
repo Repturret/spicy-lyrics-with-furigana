@@ -46,6 +46,9 @@ export function songLines(lyrics: any): SongLine[] {
   return lines.filter((line) => line.text);
 }
 
+// Spacing differs between the lyrics data and the screen, so lines are matched without any.
+export const keyOf = (text: string): string => text.replace(/[\s\u200B-\u200D\uFEFF]+/g, "");
+
 export async function cachedSong(trackUri: string | undefined): Promise<SongLine[]> {
   const id = trackUri?.split(":")[2];
   if (!id) return [];

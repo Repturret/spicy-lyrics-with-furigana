@@ -1,7 +1,7 @@
 import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { rescan, SONG } from "./lines.ts";
 import { loadSettings } from "./settings.ts";
-import { cachedSong } from "./song.ts";
+import { cachedSong, keyOf } from "./song.ts";
 import { translateSong } from "./translate/pipeline.ts";
 
 /** A translation row under each lyric line. */
@@ -52,9 +52,6 @@ type Session = {
 let settings = loadSettings();
 let sessions = new WeakMap<Element, Session>();
 let lines = new Map<HTMLElement, { session: Session; key: string }>();
-
-// Spacing differs between the lyrics data and the screen, so lines are matched without any.
-const keyOf = (text: string): string => text.replace(/[\s\u200B-\u200D\uFEFF]+/g, "");
 
 function render(line: HTMLElement, translation: string | undefined): void {
   let row = line.querySelector<HTMLElement>(`:scope > .${ROW_CLASS}`);

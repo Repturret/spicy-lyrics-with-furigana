@@ -1,5 +1,5 @@
 import furiganaCss from "../../src/css/Lyrics/Furigana.css";
-import { processFurigana, prune, setFurigana } from "./furigana.ts";
+import { processFurigana, prune, reloadReadings, setFurigana } from "./furigana.ts";
 import { watchKorean } from "./korean.ts";
 import { addStyles, onLine, watchDocument } from "./lines.ts";
 import { openTranslationSettings } from "./panel.ts";
@@ -50,8 +50,11 @@ async function main(): Promise<void> {
     reloadTranslations();
   }).register();
 
-  new Spicetify.Menu.Item("번역 설정", false, () => {
-    openTranslationSettings(reloadTranslations);
+  new Spicetify.Menu.Item("번역·후리가나 설정", false, () => {
+    openTranslationSettings(() => {
+      reloadTranslations();
+      reloadReadings();
+    });
   }).register();
 }
 

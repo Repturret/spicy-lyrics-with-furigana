@@ -12,7 +12,8 @@ import { driftedFromDraft, hasTranslationDefect } from "./quality.ts";
  */
 
 const CACHE_KEY = "SpicyFurigana:translations";
-const CACHE_SIZE = 60;
+// Each song takes one entry for its translation and one for its readings.
+const CACHE_SIZE = 120;
 const RETRY_NOTE =
   "Your previous answer for these lines was rejected: it left source-language characters or a placeholder " +
   "token (such as DONT_USE) in the text. Translate every line completely into the target language, with " +
@@ -24,13 +25,13 @@ type Cache = Record<string, { at: number; lines: (string | null)[] }>;
 const bare = (text: string): string => text.replace(/[\p{P}\p{Z}\s]/gu, "").toLowerCase();
 const hasContent = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);
 
-function hash(input: string): string {
+export function hash(input: string): string {
   let h = 5381;
   for (let i = 0; i < input.length; i++) h = ((h << 5) + h + input.charCodeAt(i)) | 0;
   return (h >>> 0).toString(16);
 }
 
-function readCache(): Cache {
+export function readCache(): Cache {
   try {
     return JSON.parse(Spicetify.LocalStorage.get(CACHE_KEY) ?? "{}");
   } catch {
@@ -38,7 +39,7 @@ function readCache(): Cache {
   }
 }
 
-function writeCache(key: string, lines: (string | null)[]): void {
+export function writeCache(key: string, lines: (string | null)[]): void {
   const cache = readCache();
   cache[key] = { at: Date.now(), lines };
   Object.keys(cache)

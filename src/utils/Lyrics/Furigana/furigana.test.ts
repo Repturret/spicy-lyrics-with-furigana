@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { alignKanjiRuns } from "./align.ts";
 import { mergeRuns } from "./merge.ts";
 import { applyOverrides } from "./overrides.ts";
+import { runsFromPairs, withPairs } from "./pairs.ts";
 import { lineReadings } from "./readings.ts";
 import { splitRomanized } from "./romaji.ts";
 import { joinPieces, splitReading } from "./ruby.ts";
@@ -78,5 +79,39 @@ describe("rendering", () => {
     expect(splitReading("きょう", [1, 1])).toEqual(["きょ", "う"]);
     expect(splitReading("あした", [1, 1])).toEqual(["あし", "た"]);
     expect(splitReading("め", [1, 1])).toEqual(["め", ""]);
+  });
+});
+
+describe("readings given as pairs", () => {
+  test("splits a pair that has kana inside it over its kanji", () => {
+    const text = "私が私を追い抜き去っていく絵";
+    const runs = runsFromPairs(text, [
+      { text: "私", reading: "わたし" },
+      { text: "私", reading: "わたし" },
+      { text: "追い抜き去って", reading: "おいぬきさって" },
+      { text: "絵", reading: "え" },
+    ]);
+    expect(show(text, runs)).toEqual([
+      "私:わたし",
+      "私:わたし",
+      "追:お",
+      "抜:ぬ",
+      "去:さ",
+      "絵:え",
+    ]);
+  });
+
+  test("lays them over the line, keeping what they don't cover and the fixed corrections", () => {
+    const text = "1人で何なん 絵";
+    const base = [
+      { start: 0, end: 2, reading: "ひとり" },
+      { start: 3, end: 4, reading: "なに" },
+      { start: 7, end: 8, reading: "え" },
+    ];
+    const merged = withPairs(text, base, [
+      { text: "人", reading: "じん" },
+      { text: "何", reading: "なん" },
+    ]);
+    expect(show(text, merged)).toEqual(["1人:ひとり", "何:なん", "絵:え"]);
   });
 });

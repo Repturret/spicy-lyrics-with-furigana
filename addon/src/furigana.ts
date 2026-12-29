@@ -1,10 +1,12 @@
 import { KANA_RE, KANJI_RE } from "../../src/utils/Lyrics/Furigana/kana.ts";
+import { withPairs } from "../../src/utils/Lyrics/Furigana/pairs.ts";
 import {
   lineReadings,
   normalizeDigitsForTokenizer,
 } from "../../src/utils/Lyrics/Furigana/readings.ts";
 import { romanizeLines } from "../../src/utils/Lyrics/Furigana/romaji.ts";
 import { readLine, renderReadings } from "../../src/utils/Lyrics/Furigana/ruby.ts";
+import { onReadings, readingsFor, requestReadings, resetReadings } from "./ai.ts";
 import { rescan, SONG } from "./lines.ts";
 import { loadTokenizer, type Tokenizer } from "./tokenizer.ts";
 
@@ -17,14 +19,16 @@ const ROMAJI_DELAY_MS = 200;
 type Song = { japanese: boolean; waiting: Set<HTMLElement> };
 const songs = new WeakMap<Element, Song>();
 
-/** The text each line's readings were set for. */
-const annotated = new WeakMap<HTMLElement, { text: string; hasReadings: boolean }>();
+/** What each line shows: its text, and which readings. */
+type Shown = { text: string; readings: string };
+const annotated = new WeakMap<HTMLElement, Shown>();
 let lines = new Set<HTMLElement>();
 
 let enabled = true;
 let tokenizer: Tokenizer | undefined;
 const unread = new Set<HTMLElement>();
 const unchecked = new Set<HTMLElement>();
+const romanizations = new Map<string, string>();
 let romajiTimer: ReturnType<typeof setTimeout> | undefined;
 
 function songOf(line: HTMLElement): Song | undefined {
@@ -52,6 +56,26 @@ function load(): void {
   );
 }
 
+// Every source there is for this text so far, in order of trust: the dictionary, the romanization,
+// the model. Worked out afresh each time, so one that arrives late never undoes a better one.
+function runsFor(text: string) {
+  const local = lineReadings(text, tokensFor(text), romanizations.get(text));
+  const pairs = readingsFor(text);
+  return pairs ? withPairs(text, local, pairs) : local;
+}
+
+function draw(line: HTMLElement): void {
+  const view = readLine(line);
+  const runs = runsFor(view.text);
+  const readings = runs.map((run) => `${run.start}-${run.end}:${run.reading}`).join(" ");
+  const done = annotated.get(line);
+  const intact = !readings || line.querySelector("ruby");
+  if (done?.text === view.text && done.readings === readings && intact) return;
+  renderReadings(view, runs);
+  annotated.set(line, { text: view.text, readings });
+  lines.add(line);
+}
+
 function annotate(line: HTMLElement): void {
   if (!enabled) return;
   if (!tokenizer) {
@@ -59,29 +83,33 @@ function annotate(line: HTMLElement): void {
     load();
     return;
   }
-  const view = readLine(line);
-  const runs = lineReadings(view.text, tokensFor(view.text));
-  renderReadings(view, runs);
-  annotated.set(line, { text: view.text, hasReadings: runs.length > 0 });
-  lines.add(line);
+  draw(line);
+  const { text } = readLine(line);
+  requestReadings(text);
 
+  if (romanizations.has(text)) return;
   unchecked.add(line);
   clearTimeout(romajiTimer);
   romajiTimer = setTimeout(crossCheck, ROMAJI_DELAY_MS);
 }
 
 async function crossCheck(): Promise<void> {
-  const batch = [...unchecked].map((line) => ({ line, text: readLine(line).text }));
+  const batch = [...unchecked];
   unchecked.clear();
-  const romanized = await romanizeLines(batch.map(({ text }) => text));
-  for (const { line, text } of batch) {
-    const romaji = romanized.get(text);
-    const view = readLine(line);
-    if (!enabled || !romaji || view.text !== text) continue;
-    const runs = lineReadings(text, tokensFor(text), romaji);
-    renderReadings(view, runs);
-    annotated.set(line, { text, hasReadings: runs.length > 0 });
-  }
+  const romanized = await romanizeLines(batch.map((line) => readLine(line).text));
+  for (const [text, romaji] of romanized) romanizations.set(text, romaji);
+  if (enabled) batch.forEach(draw);
+}
+
+onReadings(() => {
+  if (enabled && tokenizer) lines.forEach(draw);
+});
+
+/** Drops the model's readings and asks again under the settings as they are now. */
+export function reloadReadings(): void {
+  resetReadings();
+  for (const line of lines) annotated.delete(line);
+  rescan();
 }
 
 export function processFurigana(line: HTMLElement): void {
@@ -91,7 +119,7 @@ export function processFurigana(line: HTMLElement): void {
   const view = readLine(line);
 
   const done = annotated.get(line);
-  if (done?.text === view.text && (!done.hasReadings || line.querySelector("ruby"))) return;
+  if (done?.text === view.text && (!done.readings || line.querySelector("ruby"))) return;
 
   if (!song.japanese && KANA_RE.test(view.text)) {
     song.japanese = true;

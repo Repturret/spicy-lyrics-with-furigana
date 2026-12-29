@@ -74,6 +74,9 @@ export function openTranslationSettings(onSave: () => void): void {
   const revision = input("checkbox", "");
   revision.checked = settings.revision;
   revision.style.cssText = "width:18px;height:18px;align-self:flex-start";
+  const aiReadings = input("checkbox", "");
+  aiReadings.checked = settings.aiReadings;
+  aiReadings.style.cssText = revision.style.cssText;
   const prompt = document.createElement("textarea");
   prompt.value = settings.prompt;
   prompt.rows = 3;
@@ -82,8 +85,13 @@ export function openTranslationSettings(onSave: () => void): void {
   const modelField = field("모델", model, "비워 두면 회색으로 보이는 기본 모델을 씁니다.");
   const keyField = field("API 키", key, "이 PC의 Spotify 저장소에 암호화 없이 저장됩니다.");
   const revisionField = field("2차 교정", revision, "1차 번역을 한 번 더 손봅니다. 요청이 하나 늘어납니다.");
-  const promptField = field("추가 지침", prompt, "기본 규칙 뒤에 덧붙입니다.");
-  const llmFields = [modelField, keyField, revisionField, promptField];
+  const promptField = field("추가 지침", prompt, "번역에 쓰며, 기본 규칙 뒤에 덧붙입니다.");
+  const readingsField = field(
+    "AI 후리가나 보정",
+    aiReadings,
+    "일본어 곡마다 요청이 하나 늘어납니다. 노래에서 부르는 읽기로 바꿉니다. 고정 읽기 규칙이 우선합니다."
+  );
+  const llmFields = [modelField, keyField, revisionField, readingsField, promptField];
 
   // Each provider keeps its own model and key while the dialog is open.
   let shown: Provider = settings.provider;
@@ -132,11 +140,12 @@ export function openTranslationSettings(onSave: () => void): void {
       target: target.value,
       provider: provider.value as Provider,
       revision: revision.checked,
+      aiReadings: aiReadings.checked,
       prompt: prompt.value,
     });
     Spicetify.PopupModal.hide();
     onSave();
   });
 
-  Spicetify.PopupModal.display({ title: "번역 설정", content: form });
+  Spicetify.PopupModal.display({ title: "번역·후리가나 설정", content: form });
 }
