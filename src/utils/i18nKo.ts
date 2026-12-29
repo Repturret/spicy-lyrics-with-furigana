@@ -1,4 +1,4 @@
-/** Korean text for the settings panel, keyed by the English wording. */
+/** Korean interface text, keyed by the English wording. */
 export const KO: Record<string, string> = {
   // Panel chrome
   Settings: "설정",
@@ -19,6 +19,19 @@ export const KO: Record<string, string> = {
   "Nothing here yet.": "아직 아무것도 없습니다.",
   Reset: "초기화",
   Clear: "지우기",
+
+  // View controls
+  "Close Page": "페이지 닫기",
+  "Enable Compact Mode": "컴팩트 모드 켜기",
+  "Disable Compact Mode": "컴팩트 모드 끄기",
+  "Enable Romanization": "로마자 표기 켜기",
+  "Disable Romanization": "로마자 표기 끄기",
+  NowBar: "NowBar 표시/숨기기",
+  Fullscreen: "전체 화면",
+  "Cinema View": "시네마 뷰",
+  "Swap NowBar Side": "NowBar 좌우 바꾸기",
+  "Spicy Lyrics Settings": "Spicy Lyrics 설정",
+  "Lyrics Manager": "가사 관리자",
 
   // Sections
   Lyrics: "가사",

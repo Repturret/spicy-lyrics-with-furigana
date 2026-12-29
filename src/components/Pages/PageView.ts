@@ -1,4 +1,5 @@
 import { createTooltip } from "../../utils/tooltip.ts";
+import { t } from "../../utils/i18n.ts";
 import fetchLyrics, { ShowQueueLoader } from "../../utils/Lyrics/fetchLyrics.ts";
 import { LyricsQueueRetry } from "../../utils/Lyrics/LyricsQueueRetry.ts";
 import { SkeletonMarkup } from "../../utils/Lyrics/LyricsSkeleton.ts";
@@ -607,7 +608,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.Close = createTooltip(closeButton, {
             ...Spicetify.TippyProps,
-            content: `Close Page`,
+            content: t("Close Page"),
           });
         }
         closeButton.addEventListener("click", async () => {
@@ -640,9 +641,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.CompactModeToggle = createTooltip(compactModeToggle, {
             ...Spicetify.TippyProps,
-            content: `${
-              IsCompactMode() ? "Disable Compact Mode" : "Enable Compact Mode"
-            }`,
+            content: t(IsCompactMode() ? "Disable Compact Mode" : "Enable Compact Mode"),
           });
         }
         compactModeToggle.addEventListener("click", () => {
@@ -675,7 +674,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.RomanizationToggle = createTooltip(romanizationToggle, {
             ...Spicetify.TippyProps,
-            content: isRomanized ? `Disable Romanization` : `Enable Romanization`,
+            content: t(isRomanized ? "Disable Romanization" : "Enable Romanization"),
           });
         }
         romanizationToggle.addEventListener("click", async () => {
@@ -711,7 +710,7 @@ function AppendViewControls(ReAppend: boolean = false) {
           if (!isPip) {
             Tooltips.NowBarToggle = createTooltip(nowBarButton, {
               ...Spicetify.TippyProps,
-              content: `NowBar`,
+              content: t("NowBar"),
             });
           }
           nowBarButton.addEventListener("click", () => ToggleNowBar());
@@ -728,9 +727,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.FullscreenToggle = createTooltip(fullscreenBtn, {
             ...Spicetify.TippyProps,
-            content: `${
-              Fullscreen.CinemaViewOpen ? "Fullscreen" : "Cinema View"
-            }`,
+            content: t(Fullscreen.CinemaViewOpen ? "Fullscreen" : "Cinema View"),
           });
         }
         fullscreenBtn.addEventListener("click", async () => {
@@ -757,7 +754,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.CinemaView = createTooltip(cinemaViewBtn, {
             ...Spicetify.TippyProps,
-            content: `Cinema View`,
+            content: t("Cinema View"),
           });
         }
         cinemaViewBtn.addEventListener("click", async () => {
@@ -778,7 +775,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.NowBarSideToggle = createTooltip(nowBarSideToggleBtn, {
             ...Spicetify.TippyProps,
-            content: `Swap NowBar Side`,
+            content: t("Swap NowBar Side"),
           });
         }
         nowBarSideToggleBtn.addEventListener("click", () => NowBar_SwapSides());
@@ -792,7 +789,7 @@ function AppendViewControls(ReAppend: boolean = false) {
       try {
         Tooltips.Settings = createTooltip(settingsButton, {
           ...Spicetify.TippyProps,
-          content: `Spicy Lyrics Settings`,
+          content: t("Spicy Lyrics Settings"),
         });
         settingsButton.addEventListener("click", () => {
           openSettingsPanel();
@@ -808,7 +805,7 @@ function AppendViewControls(ReAppend: boolean = false) {
         if (!isPip) {
           Tooltips.LyricsManager = createTooltip(lyricsManagerButton, {
             ...Spicetify.TippyProps,
-            content: `Lyrics Manager`,
+            content: t("Lyrics Manager"),
           });
         }
         lyricsManagerButton.addEventListener("click", () => {
