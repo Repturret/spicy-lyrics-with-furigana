@@ -1,17 +1,31 @@
-import { prune, setFurigana, watchDocument } from "./furigana.ts";
+import furiganaCss from "../../src/css/Lyrics/Furigana.css";
+import { processFurigana, prune, setFurigana } from "./furigana.ts";
 import { watchKorean } from "./korean.ts";
+import { addStyles, onLine, watchDocument } from "./lines.ts";
+import { openTranslationSettings } from "./panel.ts";
+import { loadSettings, saveSettings } from "./settings.ts";
+import { processTranslation, reloadTranslations, TRANSLATION_CSS } from "./translation.ts";
 
-const ENABLED_KEY = "SpicyFurigana:enabled";
+const FURIGANA_KEY = "SpicyFurigana:enabled";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main(): Promise<void> {
-  while (!(window as any).Spicetify?.LocalStorage || !Spicetify.Menu?.Item || !document.body) {
+  while (
+    !(window as any).Spicetify?.LocalStorage ||
+    !Spicetify.Menu?.Item ||
+    !Spicetify.PopupModal ||
+    !document.body
+  ) {
     await sleep(300);
   }
 
-  const enabled = Spicetify.LocalStorage.get(ENABLED_KEY) !== "off";
-  if (!enabled) setFurigana(false);
+  const furigana = Spicetify.LocalStorage.get(FURIGANA_KEY) !== "off";
+  if (!furigana) setFurigana(false);
+  addStyles(furiganaCss as unknown as string);
+  addStyles(TRANSLATION_CSS);
+  onLine(processFurigana);
+  onLine(processTranslation);
   watchDocument(document);
 
   // Popup lyrics live in a window of their own.
@@ -21,12 +35,23 @@ async function main(): Promise<void> {
 
   if (localStorage.getItem("SpicyLyrics-language") !== "en") watchKorean(document);
 
-  new Spicetify.Menu.Item("후리가나", enabled, (item) => {
+  new Spicetify.Menu.Item("후리가나", furigana, (item) => {
     const next = !item.isEnabled;
     item.setState(next);
-    Spicetify.LocalStorage.set(ENABLED_KEY, next ? "on" : "off");
+    Spicetify.LocalStorage.set(FURIGANA_KEY, next ? "on" : "off");
     prune();
     setFurigana(next);
+  }).register();
+
+  new Spicetify.Menu.Item("가사 번역", loadSettings().enabled, (item) => {
+    const next = !item.isEnabled;
+    item.setState(next);
+    saveSettings({ ...loadSettings(), enabled: next });
+    reloadTranslations();
+  }).register();
+
+  new Spicetify.Menu.Item("번역 설정", false, () => {
+    openTranslationSettings(reloadTranslations);
   }).register();
 }
 

@@ -9,8 +9,8 @@ import type { KanjiRun } from "./types.ts";
 const RUBY_CLASS = "SL_Furigana";
 const LINE_TEXT_CLASS = "SL_LineText";
 const HAS_FURIGANA_CLASS = "SL_HasFurigana";
-// A romanization shown on a row of its own inside the line; not part of the lyric text.
-const ROMANIZED_ROW_CLASS = "RomanizedRow";
+// Rows shown inside the line under its text (a romanization, a translation): not lyric text.
+const EXTRA_ROWS = ".RomanizedRow, .SL_Translation";
 
 /** One element whose text can carry readings, and where that text sits in its line's text. */
 export type Part = { element: HTMLElement; text: string; start: number };
@@ -109,7 +109,7 @@ function fill(element: HTMLElement, text: string, portions: Portion[]): void {
 
 const lyricNodes = (line: HTMLElement): ChildNode[] =>
   [...line.childNodes].filter(
-    (node) => !(node as Element).classList?.contains(ROMANIZED_ROW_CLASS)
+    (node) => !(node as Element).matches?.(EXTRA_ROWS)
   );
 
 // A line without word elements is a flex container, where loose text and ruby would each become an

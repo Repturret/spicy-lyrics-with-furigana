@@ -11,7 +11,7 @@ const result = await Bun.build({
   minify: true,
   loader: { ".css": "text" },
   banner:
-    "/*! Bundles kuromoji and doublearray (Apache-2.0 / MIT), async and zlibjs (MIT). See their packages for the notices. */",
+    "/*! Bundles kuromoji and doublearray (Apache-2.0 / MIT), async, zlibjs and @anthropic-ai/sdk (MIT). See their packages for the notices. */",
   plugins: [
     {
       name: "browser-shims",

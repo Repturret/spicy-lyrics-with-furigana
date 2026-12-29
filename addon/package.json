@@ -6,6 +6,7 @@
     "build": "bun run build.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "kuromoji": "0.1.2"
   }
 }

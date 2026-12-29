@@ -5,17 +5,11 @@ import {
 } from "../../src/utils/Lyrics/Furigana/readings.ts";
 import { romanizeLines } from "../../src/utils/Lyrics/Furigana/romaji.ts";
 import { readLine, renderReadings } from "../../src/utils/Lyrics/Furigana/ruby.ts";
-import css from "../../src/css/Lyrics/Furigana.css";
+import { rescan, SONG } from "./lines.ts";
 import { loadTokenizer, type Tokenizer } from "./tokenizer.ts";
 
-/**
- * Readings for lyrics another extension renders. Lines are picked up as they appear on screen: the
- * list is virtualized, so most of a song's lines only exist once they are scrolled to.
- */
+/** Readings for lyrics another extension renders. */
 
-const LINE = "#SpicyLyricsPage .LyricsContent .line:not(.musical-line)";
-const SONG = ".SpicyLyricsScrollContainer";
-const STYLE_ID = "spicy-furigana-style";
 const ROMAJI_DELAY_MS = 200;
 
 // Kanji alone could be Chinese: a song is read as Japanese once any of its lines has kana. Lines
@@ -26,7 +20,6 @@ const songs = new WeakMap<Element, Song>();
 /** The text each line's readings were set for. */
 const annotated = new WeakMap<HTMLElement, { text: string; hasReadings: boolean }>();
 let lines = new Set<HTMLElement>();
-const documents = new Set<Document>();
 
 let enabled = true;
 let tokenizer: Tokenizer | undefined;
@@ -91,7 +84,7 @@ async function crossCheck(): Promise<void> {
   }
 }
 
-function process(line: HTMLElement): void {
+export function processFurigana(line: HTMLElement): void {
   if (!enabled) return;
   const song = songOf(line);
   if (!song) return;
@@ -111,38 +104,11 @@ function process(line: HTMLElement): void {
   else song.waiting.add(line);
 }
 
-function scan(node: Element): void {
-  if (node.matches(LINE)) process(node as HTMLElement);
-  else node.querySelectorAll<HTMLElement>(LINE).forEach(process);
-}
-
-/** Watches one window's lyrics: the main one, or the popup lyrics window. */
-export function watchDocument(document: Document): void {
-  if (documents.has(document)) return;
-  documents.add(document);
-
-  const style = document.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = css as unknown as string;
-  document.head.appendChild(style);
-
-  new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      for (const node of mutation.addedNodes) {
-        if (node.nodeType === 1) scan(node as Element);
-      }
-    }
-    // A closed popup's document is gone with its window.
-    for (const seen of documents) if (!seen.defaultView) documents.delete(seen);
-  }).observe(document.body, { childList: true, subtree: true });
-  scan(document.body);
-}
-
 export function setFurigana(on: boolean): void {
   if (enabled === on) return;
   enabled = on;
   if (on) {
-    documents.forEach((document) => scan(document.body));
+    rescan();
     return;
   }
   for (const line of lines) {
