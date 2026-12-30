@@ -24,6 +24,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
+      # The screen takes its translation code, and that code's library, from the desktop add-on.
+      - name: Install what the shared code needs
+        working-directory: addon
+        run: bun install --frozen-lockfile
       - name: Test and build the screen
         working-directory: mobile/web
         run: |

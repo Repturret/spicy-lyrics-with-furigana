@@ -3,6 +3,7 @@ import {
   type ExceptionStore,
   normalizeStore,
 } from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
+import { type ReadingPair, withPairs } from "../../../src/utils/Lyrics/Furigana/pairs.ts";
 import {
   lineReadings,
   normalizeDigitsForTokenizer,
@@ -21,7 +22,8 @@ export function loadExceptions(storage: Storage): ExceptionStore {
 }
 
 /**
- * The readings of one line, in order of trust: the dictionary, the romanization, the user's own.
+ * The readings of one line, in order of trust: the dictionary, the romanization, the model, the
+ * user's own.
  * `line` is the line's position in the song.
  */
 export function runsFor(
@@ -30,12 +32,14 @@ export function runsFor(
   romaji: string | undefined,
   store: ExceptionStore,
   songId: string | undefined,
-  line: number
+  line: number,
+  pairs?: ReadingPair[]
 ): KanjiRun[] {
-  const found = lineReadings(
+  const local = lineReadings(
     text,
     tokenizer.tokenize(normalizeDigitsForTokenizer(text)),
     romaji
   );
+  const found = pairs ? withPairs(text, local, pairs) : local;
   return applyExceptions(text, found, store, songId, line);
 }

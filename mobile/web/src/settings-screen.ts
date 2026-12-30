@@ -1,0 +1,156 @@
+import {
+  DEFAULT_MODEL,
+  loadSettings,
+  type LlmProvider,
+  type Provider,
+  saveSettings,
+} from "../../../addon/src/settings.ts";
+import { clearTranslationCache } from "../../../addon/src/translate/pipeline.ts";
+import { button, make } from "./view.ts";
+
+const FURIGANA_KEY = "SpicyFurigana:enabled";
+
+export const furiganaOn = (): boolean => localStorage.getItem(FURIGANA_KEY) !== "off";
+
+const LANGUAGES: [string, string][] = [
+  ["ko", "한국어"],
+  ["en", "영어"],
+  ["ja", "일본어"],
+  ["zh-CN", "중국어(간체)"],
+  ["zh-TW", "중국어(번체)"],
+  ["es", "스페인어"],
+  ["fr", "프랑스어"],
+  ["de", "독일어"],
+];
+
+const PROVIDERS: [Provider, string][] = [
+  ["google", "Google 번역 (키 필요 없음)"],
+  ["openai", "OpenAI"],
+  ["anthropic", "Anthropic (Claude)"],
+  ["gemini", "Google Gemini"],
+];
+
+function field(label: string, control: HTMLElement, hint = ""): HTMLElement {
+  const wrap = make("label", "field");
+  wrap.append(make("span", "", label), control);
+  if (hint) wrap.append(make("small", "", hint));
+  return wrap;
+}
+
+function toggle(label: string, checked: boolean, hint = "") {
+  const box = make("input");
+  box.type = "checkbox";
+  box.checked = checked;
+  const wrap = make("label", "toggle");
+  const words = make("span", "", label);
+  if (hint) words.append(make("small", "", hint));
+  wrap.append(words, box);
+  return { wrap, box };
+}
+
+function select(options: [string, string][], value: string): HTMLSelectElement {
+  const element = make("select");
+  for (const [optionValue, text] of options) {
+    const option = make("option", "", text);
+    option.value = optionValue;
+    element.append(option);
+  }
+  element.value = value;
+  return element;
+}
+
+function input(type: string): HTMLInputElement {
+  const element = make("input");
+  element.type = type;
+  element.autocomplete = "off";
+  element.autocapitalize = "off";
+  element.spellcheck = false;
+  return element;
+}
+
+/** The settings, as the contents of a sheet. */
+export function settingsScreen(saved: () => void, close: () => void): HTMLElement[] {
+  const settings = loadSettings();
+  const furigana = toggle("후리가나", furiganaOn(), "일본어 가사의 한자 위에 읽기를 붙입니다.");
+  const translation = toggle("가사 번역", settings.enabled, "가사 줄 아래에 번역을 붙입니다.");
+  const target = select(LANGUAGES, settings.target);
+  const provider = select(PROVIDERS, settings.provider);
+  const model = input("text");
+  const key = input("password");
+  const revision = toggle("2차 교정", settings.revision, "1차 번역을 한 번 더 손봅니다. 요청이 하나 늘어납니다.");
+  const aiReadings = toggle(
+    "AI 후리가나 보정",
+    settings.aiReadings,
+    "일본어 곡마다 요청이 하나 늘어납니다. 노래에서 부르는 읽기로 바꿉니다. 고정 읽기 규칙이 우선합니다."
+  );
+  const prompt = make("textarea");
+  prompt.rows = 3;
+  prompt.value = settings.prompt;
+
+  const llmFields = [
+    field("모델", model, "비워 두면 회색으로 보이는 기본 모델을 씁니다."),
+    field("API 키", key, "이 휴대폰의 앱 저장소에 암호화 없이 저장됩니다."),
+    revision.wrap,
+    aiReadings.wrap,
+    field("추가 지침", prompt, "번역에 쓰며, 기본 규칙 뒤에 덧붙입니다."),
+  ];
+
+  // Each provider keeps its own model and key while the screen is open.
+  let shown: Provider = settings.provider;
+  const keep = () => {
+    if (shown === "google") return;
+    settings.models[shown] = model.value.trim();
+    settings.keys[shown] = key.value.trim();
+  };
+  const show = () => {
+    shown = provider.value as Provider;
+    llmFields.forEach((element) => (element.hidden = shown === "google"));
+    if (shown === "google") return;
+    model.value = settings.models[shown as LlmProvider] ?? "";
+    model.placeholder = DEFAULT_MODEL[shown as LlmProvider];
+    key.value = settings.keys[shown as LlmProvider] ?? "";
+  };
+  provider.addEventListener("change", () => {
+    keep();
+    show();
+  });
+  show();
+
+  const status = make("p", "status");
+  const save = () => {
+    keep();
+    localStorage.setItem(FURIGANA_KEY, furigana.box.checked ? "on" : "off");
+    saveSettings({
+      ...settings,
+      enabled: translation.box.checked,
+      target: target.value,
+      provider: provider.value as Provider,
+      revision: revision.box.checked,
+      aiReadings: aiReadings.box.checked,
+      prompt: prompt.value,
+    });
+    saved();
+    close();
+  };
+
+  const form = make("div", "form");
+  form.append(
+    furigana.wrap,
+    translation.wrap,
+    field("번역 언어", target),
+    field("번역 엔진", provider),
+    ...llmFields,
+    button(
+      "번역 캐시 지우기",
+      () => {
+        clearTranslationCache();
+        status.textContent = "저장해 둔 번역과 AI 읽기를 지웠습니다.";
+      },
+      "wide"
+    ),
+    status
+  );
+  const actions = make("div", "actions");
+  actions.append(button("닫기", close, "wide"), button("저장", save, "wide primary"));
+  return [make("h2", "", "설정"), form, actions];
+}

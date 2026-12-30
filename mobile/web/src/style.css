@@ -59,7 +59,8 @@ header > div {
   font-size: 13px;
 }
 
-#choose {
+#choose,
+#settings {
   padding: 8px 12px;
   border-radius: 999px;
   background: var(--raised);
@@ -91,13 +92,30 @@ main {
   font-weight: 700;
   line-height: 1.55;
   overflow-wrap: anywhere;
-  opacity: 0.42;
-  transition: opacity 0.3s ease;
+  color: rgb(255 255 255 / 0.42);
+  transition: color 0.3s ease;
 }
 
 .line.now,
 .untimed .line {
-  opacity: 1;
+  color: var(--ink);
+}
+
+.SL_Translation {
+  margin-top: 2px;
+  font-size: 0.64em;
+  font-weight: 600;
+  line-height: 1.35;
+  word-break: keep-all;
+  color: rgb(255 255 255 / 0.35);
+  transition: color 0.6s ease;
+}
+
+.line.now .SL_Translation,
+.line.soon .SL_Translation,
+.untimed .SL_Translation {
+  color: rgb(255 255 255 / 0.85);
+  transition: color 0.5s ease-in-out;
 }
 
 .untimed .line {
@@ -236,4 +254,87 @@ footer svg {
   color: var(--dim);
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+#toast {
+  position: fixed;
+  right: 16px;
+  bottom: 92px;
+  left: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Room to scroll a field above the keyboard. */
+  padding-bottom: 40vh;
+}
+
+.field,
+.toggle {
+  display: flex;
+  margin-bottom: 18px;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.field {
+  flex-direction: column;
+}
+
+.toggle {
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.toggle input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+select,
+textarea,
+.field input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--ink);
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.primary {
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 700;
+}
+
+.status {
+  margin-top: 8px;
+  color: var(--dim);
+  font-size: 13px;
+  text-align: center;
 }

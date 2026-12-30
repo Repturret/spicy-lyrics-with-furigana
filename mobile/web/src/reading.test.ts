@@ -32,6 +32,15 @@ test("a saved reading has the last word", () => {
   expect(read("君を待つ", withEntry(emptyStore(), entry))[0]).toEqual(["君", "あなた"]);
 });
 
+test("the model's readings come before the dictionary's, and after the user's", () => {
+  const pairs = [{ text: "運命", reading: "さだめ" }];
+  const run = (store = emptyStore()) =>
+    runsFor("運命の人", tokenizer, undefined, store, "song", 0, pairs).map((r) => r.reading);
+  expect(run()).toEqual(["さだめ", "ひと"]);
+  const entry = buildReadingEntry("", "運命", "うんめい");
+  expect(run(withEntry(emptyStore(), entry))).toEqual(["うんめい", "ひと"]);
+});
+
 test("a line without kanji has nothing to read", () => {
   expect(read("ラララ")).toEqual([]);
 });

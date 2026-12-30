@@ -1,4 +1,8 @@
+import "./shim.ts";
+import { llmConfig, loadSettings } from "../../../addon/src/settings.ts";
+import { readingsForLines } from "../../../addon/src/translate/readings.ts";
 import { KANJI_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
+import type { ReadingPair } from "../../../src/utils/Lyrics/Furigana/pairs.ts";
 import { romanizeLines } from "../../../src/utils/Lyrics/Furigana/romaji.ts";
 import { bridge, type State, type Track } from "./bridge.ts";
 import { type Choice, loadChoice, saveChoice } from "./choice.ts";
@@ -6,12 +10,20 @@ import { type Candidate, findLyrics, linesOf } from "./find.ts";
 import { currentIndex } from "./follow.ts";
 import type { Line } from "./lrc.ts";
 import { loadExceptions, runsFor } from "./reading.ts";
+import { furiganaOn, settingsScreen } from "./settings-screen.ts";
 import { loadTokenizer } from "./tokenizer.ts";
+import { translateLines } from "./translating.ts";
 import { button, describe, isJapanese, make, renderLines, setReadings } from "./view.ts";
 
 const TICK_MS = 100;
 // How long scrolling by hand holds off following the song.
 const HOLD_MS = 4000;
+// A line's translation begins to brighten this long before the line does.
+const LEAD_MS = 250;
+// The player reports nothing for a moment between songs and on coming back to the app.
+const SILENCE_MS = 1000;
+// Songs skipped over are not sent off to be translated.
+const SETTLE_MS = 800;
 
 const element = (id: string): HTMLElement => document.getElementById(id);
 const lyrics = element("lyrics");
@@ -31,6 +43,9 @@ let elements: HTMLElement[] = [];
 let current = -1;
 let followedAt = -1;
 let heldUntil = 0;
+let soon: HTMLElement | undefined;
+let silentSince = 0;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 const choiceKey = (song: Track): string => song.uri ?? `${song.title}\n${song.artist}`;
 
@@ -40,6 +55,17 @@ function say(text: string, action?: { label: string; run: () => void }): void {
   message.hidden = false;
   lyrics.hidden = true;
 }
+
+function toast(text: string): void {
+  const box = element("toast");
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (box.hidden = true), 6000);
+}
+
+const reason = (error: unknown): string =>
+  (error instanceof Error ? error.message : String(error)).slice(0, 140);
 
 function clearLyrics(): void {
   drawings++;
@@ -63,7 +89,7 @@ function rest(text: string, action?: { label: string; run: () => void }): void {
   track = null;
   candidates = [];
   clearLyrics();
-  closeSheet();
+  closeSheet("picker");
   header("", "");
   element("choose").hidden = true;
   say(text, action);
@@ -74,7 +100,7 @@ async function load(song: Track): Promise<void> {
   track = song;
   candidates = [];
   clearLyrics();
-  closeSheet();
+  closeSheet("picker");
   header(song.title, song.artist);
   element("choose").hidden = false;
   say("가사를 찾는 중…");
@@ -107,33 +133,80 @@ function show(candidate: Candidate): void {
   lyrics.hidden = false;
   lyrics.scrollTop = 0;
   void annotate();
+  void translate();
 }
 
 async function annotate(): Promise<void> {
   // Kanji alone could be Chinese: only a song with kana in it is read as Japanese.
-  if (!isJapanese(lines)) return;
+  if (!furiganaOn() || !isJapanese(lines)) return;
   const mine = drawings;
   const song = track;
+  const kanji = [...new Set(lines.map((line) => line.text).filter((text) => KANJI_RE.test(text)))];
+  if (kanji.length === 0) return;
   try {
     const tokenizer = await loadTokenizer();
     if (mine !== drawings) return;
     const store = loadExceptions(localStorage);
-    const draw = (romaji: Map<string, string>) => {
+    // What has arrived so far; each source redraws the lines with everything known.
+    let romaji = new Map<string, string>();
+    const pairs = new Map<string, ReadingPair[]>();
+    const draw = () => {
       lines.forEach((line, i) => {
-        if (!KANJI_RE.test(line.text)) return;
-        const runs = runsFor(line.text, tokenizer, romaji.get(line.text), store, song.uri, i);
+        const { text } = line;
+        if (!KANJI_RE.test(text)) return;
+        const runs = runsFor(
+          text, tokenizer, romaji.get(text), store, song.uri, i, pairs.get(text)
+        );
         setReadings(elements[i], runs);
       });
       // Readings change the height of the lines, so the current one has to be centred again.
       followedAt = -1;
     };
-    draw(new Map());
-    const romaji = await romanizeLines(
-      lines.map((line) => line.text).filter((text) => KANJI_RE.test(text))
-    );
-    if (mine === drawings && romaji.size > 0) draw(romaji);
+    draw();
+    romaji = await romanizeLines(kanji);
+    if (mine !== drawings) return;
+    if (romaji.size > 0) draw();
+
+    const settings = loadSettings();
+    const config = llmConfig(settings);
+    if (!settings.aiReadings || !config) return;
+    await settle();
+    if (mine !== drawings) return;
+    try {
+      const found = await readingsForLines(config, kanji);
+      if (mine !== drawings) return;
+      kanji.forEach((text, i) => pairs.set(text, found[i]));
+      draw();
+    } catch (error) {
+      console.warn("AI readings failed", error);
+      if (mine === drawings) toast(`AI 후리가나 실패: ${reason(error)}`);
+    }
   } catch (error) {
     console.warn("readings unavailable", error);
+  }
+}
+
+/** Waits out a quick run of song changes; the caller then checks that its song is still up. */
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+
+async function translate(): Promise<void> {
+  const settings = loadSettings();
+  if (!settings.enabled) return;
+  const mine = drawings;
+  await settle();
+  if (mine !== drawings) return;
+  const stale = () => mine !== drawings;
+  try {
+    await translateLines(
+      lines,
+      elements,
+      settings,
+      stale,
+      () => (followedAt = -1),
+      (error) => !stale() && toast(`LLM 번역 실패: ${reason(error)}`)
+    );
+  } catch (error) {
+    console.warn("translation failed", error);
   }
 }
 
@@ -149,6 +222,12 @@ function highlight(positionMs: number): void {
     elements[current]?.classList.remove("now");
     elements[index]?.classList.add("now");
     current = index;
+  }
+  const next = elements[currentIndex(lines, positionMs + LEAD_MS)];
+  if (next !== soon) {
+    soon?.classList.remove("soon");
+    next?.classList.add("soon");
+    soon = next;
   }
   if (current === followedAt || Date.now() < heldUntil) return;
   elements[current]?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -167,7 +246,12 @@ function tick(): void {
     );
   }
   const song = state.track;
-  if (!song?.title) return rest("Spotify에서 곡을 재생해 주세요");
+  if (!song?.title) {
+    silentSince ||= Date.now();
+    if (Date.now() - silentSince >= SILENCE_MS) rest("Spotify에서 곡을 재생해 주세요");
+    return;
+  }
+  silentSince = 0;
   const key = `${song.title}\n${song.artist}\n${Math.round(song.durationMs / 1000)}`;
   if (key !== songKey) {
     songKey = key;
@@ -217,29 +301,45 @@ function openSheet(): void {
 
   const id = track.uri ?? "없음";
   const top = sheet.querySelector(".results")?.scrollTop ?? 0;
-  sheet.replaceChildren(
+  openSheetWith("picker", [
     make("h2", "", "싱크"),
     sync,
     make("h2", "", "다른 가사 고르기"),
     list,
     button(`곡 ID: ${id} (눌러서 복사)`, () => bridge().copy(id), "id"),
-    button("닫기", closeSheet, "wide")
-  );
-  sheet.hidden = false;
+    button("닫기", () => closeSheet(), "wide"),
+  ]);
   list.scrollTop = top;
 }
 
-function closeSheet(): boolean {
-  if (sheet.hidden) return false;
+function openSheetWith(kind: "picker" | "settings", content: HTMLElement[]): void {
+  sheet.dataset.kind = kind;
+  sheet.replaceChildren(...content);
+  sheet.hidden = false;
+}
+
+/** Closes the sheet, or only one of the given kind. True when something closed. */
+function closeSheet(kind?: "picker" | "settings"): boolean {
+  if (sheet.hidden || (kind && sheet.dataset.kind !== kind)) return false;
   sheet.hidden = true;
   sheet.replaceChildren();
   return true;
 }
 
+function openSettings(): void {
+  const redraw = () => {
+    const shown = candidates.find((c) => c.id === shownId);
+    // Lyrics that are on screen are drawn again under the new settings.
+    if (shown && lines.length > 0) show(shown);
+  };
+  openSheetWith("settings", settingsScreen(redraw, () => closeSheet()));
+}
+
 // The app's back key closes what is open before it leaves.
-(window as unknown as { onBack: () => boolean }).onBack = closeSheet;
+(window as unknown as { onBack: () => boolean }).onBack = () => closeSheet();
 
 element("choose").addEventListener("click", () => track && openSheet());
+element("settings").addEventListener("click", openSettings);
 element("previous").addEventListener("click", () => bridge().previous());
 element("play").addEventListener("click", () => bridge().playPause());
 element("next").addEventListener("click", () => bridge().next());

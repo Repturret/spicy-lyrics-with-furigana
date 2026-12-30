@@ -32,7 +32,7 @@ const icon = (name: string, path: string) =>
 
 // `bridge` names what the page needs of the app around it; an older app keeps its own page.
 const page = `<!doctype html>
-<!-- Bundles kuromoji and doublearray (Apache-2.0 / MIT), async and zlibjs (MIT). See their packages for the notices. -->
+<!-- Bundles kuromoji and doublearray (Apache-2.0 / MIT), async, zlibjs and @anthropic-ai/sdk (MIT). See their packages for the notices. -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -46,6 +46,7 @@ ${style}</style>
 <header>
 <div><p id="title"></p><p id="artist"></p><p id="source"></p></div>
 <button id="choose" type="button" hidden>가사 선택</button>
+<button id="settings" type="button">설정</button>
 </header>
 <main>
 <div id="lyrics" hidden></div>
@@ -56,6 +57,7 @@ ${style}</style>
 <button id="play" type="button" aria-label="재생 또는 일시정지">${icon("start", "M7 4l13 8-13 8z")}${icon("pause", "M6 5h4v14H6zM14 5h4v14h-4z")}</button>
 <button id="next" type="button" aria-label="다음 곡">${icon("", "M16 5h2v14h-2zM4 5l11 7-11 7z")}</button>
 </footer>
+<div id="toast" role="status" hidden></div>
 <div id="sheet" hidden></div>
 <script>
 ${script}</script>
