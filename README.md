@@ -1,252 +1,109 @@
-# Spicy Lyrics
-[![Github Version](https://img.shields.io/github/v/release/spikerko/spicy-lyrics)](https://github.com/spikerko/spicy-lyrics/) [![Github Stars badge](https://img.shields.io/github/stars/spikerko/spicy-lyrics?style=social)](https://github.com/spikerko/spicy-lyrics/) [![Discord Badge](https://dcbadge.limes.pink/api/server/uqgXU5wh8j?style=flat)](https://discord.com/invite/uqgXU5wh8j)
+# 후리가나·번역 for Spicy Lyrics
 
-### *[oursitee](https://yoursit.ee/lyrics)*
+Spotify 데스크톱의 Spicy Lyrics 가사 화면에 **일본어 후리가나**와 **가사 번역**을 더하는 Spicetify 확장입니다. Spicy Lyrics는 그대로 두고 그 위에서 따로 동작하므로, Spicy Lyrics는 Marketplace에서 평소처럼 업데이트하면 됩니다.
 
-Spicy Lyrics replaces Spotify's lyrics view with animated lyrics, dynamic backgrounds, romanization, and customization options. It is an open-source extension for the Spotify desktop client, built on [Spicetify](https://spicetify.app).
+## 기능
 
-![Extension Example](./previews/wide_home.webp)
+**후리가나**
+- 한자 위에 읽기를 붙이고, 가사가 채워지는 효과를 그대로 따라갑니다.
+- 사전(kuromoji) 읽기를 Google 로마자와 대조해 바로잡습니다.
+- 선택하면 LLM이 노래에서 부르는 읽기로 한 번 더 보정합니다.
+- 틀린 읽기는 가사에서 **오른쪽 클릭**해 고칩니다. 전체 곡, **이 곡 한정**, **이 부분 한정**(그 줄의 그 자리만) 중에서 고를 수 있습니다.
 
-**Links:** [Guides](https://guides.spicylyrics.org/s/guides) · [FAQ](https://guides.spicylyrics.org/s/tools/doc/faq-anGSiKrnmX) · [Status](https://status.spicylyrics.org/) · [Discord](https://discord.gg/lyrc) · [Developers Platform](https://developers.spicylyrics.org)
+**번역**
+- Google 번역(키 필요 없음), OpenAI, Anthropic(Claude), Google Gemini를 지원합니다.
+- LLM을 고르면 Google 번역을 먼저 보여 준 뒤 곡 전체를 문맥으로 다시 번역하고, 원하면 2차 교정까지 합니다.
+- 이미 번역 언어로 된 줄(한국어 곡 등)은 번역하지 않습니다.
+- 번역 줄은 그 줄이 시작하기 직전부터 밝아지고, 지나가면 어두워집니다.
 
-## Installation
+**화면**
+- 모든 가사 줄을 굵게 표시하고, 배경 보컬을 더 밝게 보여 줍니다.
+- 원하면 다른 줄의 흐림 효과를 끌 수 있습니다.
+- Spicy Lyrics의 설정 화면과 툴팁을 한국어로 보여 줍니다.
 
-Spicy Lyrics runs only in the Spotify **desktop** client, through Spicetify. It does not need Spotify Premium.
+## 설치
 
-### 1. Install Spicetify
+Spotify **데스크톱** 앱, [Spicetify](https://spicetify.app), 그리고 Spicetify Marketplace에서 설치한 **Spicy Lyrics**가 필요합니다.
 
-**Windows** (PowerShell):
-
-```powershell
-iwr -useb https://raw.githubusercontent.com/spicetify/cli/main/install.ps1 | iex
-```
-
-**macOS / Linux** (Terminal):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/spicetify/cli/main/install.sh | sh
-```
-
-> [!WARNING]
-> Spicetify cannot modify a Snap-based Spotify installation on Linux. See the [official Spicetify guide](https://spicetify.app/docs/getting-started) for other setups.
-
-### 2. Check that the Marketplace is installed
-
-Look for the **Marketplace** button in Spotify's top-left corner. If it's missing, install it:
-
-**Windows:**
+### Windows (PowerShell)
 
 ```powershell
-iwr -useb https://raw.githubusercontent.com/spicetify/marketplace/main/resources/install.ps1 | iex
-```
-
-**macOS / Linux:**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/spicetify/marketplace/main/resources/install.sh | sh
-```
-
-### 3. Install Spicy Lyrics
-
-1. Open the **Marketplace**.
-2. Go to **Extensions** and search for **Spicy Lyrics**.
-3. Select **Install**.
-
-Play a song and open the lyrics view to confirm it loaded. Marketplace installs update automatically; restart Spotify if a new version hasn't appeared.
-
-<details>
-<summary><strong>Manual installation (not recommended)</strong></summary>
-
-1. Download [`spicy-lyrics.mjs`](./builds/spicy-lyrics.mjs).
-2. Put it in your Spicetify Extensions folder. [Find the folder for your OS](https://spicetify.app/docs/customization/extensions#manual-installation).
-3. Run:
-
-```bash
-spicetify config extensions spicy-lyrics.mjs
+Invoke-WebRequest "https://raw.githubusercontent.com/Repturret/spicy-lyrics-with-furigana/main/addon/spicy-furigana-loader.js" -OutFile "$env:APPDATA\spicetify\Extensions\spicy-furigana-loader.js"
+spicetify config extensions spicy-furigana-loader.js
 spicetify apply
 ```
 
-Manual installs don't update automatically.
+한 번만 설치하면 됩니다. 이후에는 **Spotify를 완전히 종료했다가 다시 켜면** 최신 버전이 적용됩니다.
 
-</details>
+`spicy-furigana.js`를 직접 설치한 적이 있다면 두 개가 함께 돌아가지 않도록 먼저 끄세요.
 
-## Troubleshooting
-
-If Spicy Lyrics disappears after a Spotify update or fails to load, try these in order:
-
-```bash
-spicetify apply
-spicetify backup apply
-spicetify update
-spicetify restore backup apply
+```powershell
+spicetify config extensions spicy-furigana.js-
 ```
 
-**Lyrics missing, outdated, or wrong?**
+### 자동 업데이트 없이 설치
 
-1. Make sure you opened the song version you meant to. Singles, albums, deluxe, clean, and remastered releases can have different lyrics or timing.
-2. Try another release of the same recording.
-3. Clear the lyrics cache in Spicy Lyrics' settings, then reopen the song.
-4. Check the [status page](https://status.spicylyrics.org/).
-5. Search [#lyric-issues](https://discord.com/channels/1369992682214264993/1370023661830148106) on Discord, then report it with the exact Spotify link.
+[`addon/spicy-furigana.js`](./addon/spicy-furigana.js)를 Spicetify의 `Extensions` 폴더에 넣고 실행합니다.
 
-**High CPU or memory use?** Animated lyrics, dynamic backgrounds, themes, custom CSS, and other extensions all add load. Restart Spotify, test without other extensions or snippets, and check Spotify's hardware-acceleration setting.
+```powershell
+spicetify config extensions spicy-furigana.js
+spicetify apply
+```
 
-### Reporting a bug
+### 제거
 
-Search [#extension-bugs](https://discord.com/channels/1369992682214264993/1370023518313644193) first. If it's new, include:
+```powershell
+spicetify config extensions spicy-furigana-loader.js-
+spicetify apply
+```
 
-- your operating system
-- Spotify, Spicetify, and Spicy Lyrics versions
-- exact steps to reproduce
-- what you expected and what happened instead
-- the affected song link, if relevant
-- screenshots, video, or console errors
+## 사용법
 
-> [!CAUTION]
-> Never share account tokens, cookies, authorization headers, or other secrets in a bug report.
+Spotify 오른쪽 위의 프로필 메뉴에서 **후리가나·번역**을 누릅니다.
 
-Security issues go through [SECURITY.md](./SECURITY.md), not public channels.
+| 탭 | 내용 |
+| --- | --- |
+| 일반 | 후리가나, 가사 번역, 가사 줄 흐림 끄기 |
+| 번역 | 번역 언어, 엔진, 모델, API 키, 2차 교정, AI 후리가나 보정, 추가 지침, 캐시 지우기 |
+| 읽기 예외 | 저장한 읽기 검색·추가·수정·삭제, 가져오기·내보내기 |
 
-## FAQ
+LLM을 쓰려면 「번역」 탭에서 엔진을 고르고 API 키를 넣은 뒤 「저장」을 누릅니다. 모델 칸을 비워 두면 기본 모델(`gpt-4o-mini`, `claude-haiku-5-5`, `gemini-3.5-flash-lite`)을 씁니다.
 
-<details>
-<summary><strong>What types of lyrics are supported?</strong></summary>
+## 알아 둘 것
 
-| Type | What it does |
-|------|--------------|
-| Word-synced | Highlights individual words, or timed parts of words, as they're sung. |
-| Line-synced | Advances one timed line at a time. |
-| Static | Shows lyrics without timing. |
+- **가사가 외부로 전송됩니다.** 후리가나를 켜면 일본어 가사를 로마자 대조를 위해 Google에 보냅니다. 번역을 켜면 가사를 Google에, LLM을 골랐다면 해당 서비스에도 보냅니다. 사전 파일(약 18MB)은 jsDelivr에서 받습니다.
+- **API 키는 이 PC의 Spotify 저장소에 암호화 없이 저장됩니다.** LLM 사용 요금은 키를 만든 계정에 청구됩니다.
+- **자동 업데이트는 이 저장소 `main`의 코드를 확인 없이 실행합니다.** 원하지 않으면 자동 업데이트 없이 설치하세요.
+- 번역과 AI 후리가나는 최근 곡(약 60곡)을 저장해 두고 다시 씁니다.
 
-The sync type depends on the lyric data available for that exact track. There's no setting to turn line-synced lyrics into word-synced ones.
+## 문제 해결
 
-</details>
+- **Spotify를 업데이트한 뒤 확장이 사라짐:** `spicetify apply`를 실행합니다. 안 되면 `spicetify backup apply`.
+- **메뉴에 「후리가나·번역」이 없음:** 인터넷 연결을 확인하고 Spotify를 완전히 종료했다가 다시 켭니다.
+- **번역이 이상한 채로 남아 있음:** 「번역」 탭의 「번역 캐시 지우기」를 누릅니다.
 
-<details>
-<summary><strong>Where do the lyrics come from?</strong></summary>
+## 개발
 
-Community-uploaded TTML lyrics first, then other supported sources, including Apple Music and Spotify. What you see depends on availability, matching, and source priority.
-
-</details>
-
-<details>
-<summary><strong>Can I use it on mobile?</strong></summary>
-
-No. The extension runs in Spotify's desktop client only.
-
-[Spicy Player](https://github.com/thex24/Spicy-Player/) is a separate offline Android music player by TX24 that ports the Spicy Lyrics experience. It is not a Spotify mobile extension.
-
-</details>
-
-<details>
-<summary><strong>Can I use it offline?</strong></summary>
-
-Online lyric lookup needs an internet connection. Lyrics you import into the **Lyrics Manager's** persistent local library stay on your device until you remove them.
-
-</details>
-
-<details>
-<summary><strong>Can I use my own TTML file without uploading it?</strong></summary>
-
-Yes. Open the **Lyrics Manager** and import the TTML as a temporary upload (for quick testing) or a persistent one (kept in your local library). There's no setting for adding other online lyric providers.
-
-</details>
-
-<details>
-<summary><strong>Why is the timing off in Spotify?</strong></summary>
-
-If one song is off, the lyric file may have been timed against a different release. Report it with the song link.
-
-If every song is off on your device, use the playback-offset setting in Spicy Lyrics.
-
-</details>
-
-<details>
-<summary><strong>Can I change the lyrics font?</strong></summary>
-
-Install the font on your computer, then:
-
-1. Open **Marketplace → Snippets → Add CSS**.
-2. Paste this, replacing `Your Font Name` with the font's exact name:
-
-   ```css
-   * {
-     font-family: "Your Font Name" !important;
-   }
-   ```
-
-3. Name and save the snippet.
-4. In Spicy Lyrics settings, enable **Use System Font** under **Appearance**.
-
-This changes Spotify's whole interface font, not only the lyrics. Disable the snippet if characters go missing or layouts break.
-
-</details>
-
-<details>
-<summary><strong>Where can I request a feature?</strong></summary>
-
-Search [#extension-suggestions](https://discord.com/channels/1369992682214264993/1370023393675575369) first, then post if your idea isn't already there. Describe the problem and who it affects, not only the solution you want.
-
-</details>
-
-More answers are in the [full FAQ](https://guides.spicylyrics.org/s/tools/doc/faq-anGSiKrnmX).
-
-## Contributing lyrics
-
-Most word-synced lyrics in Spicy Lyrics are TTML files made by the community. TTML is an XML-based format that can store line and word timing, background vocals, duet positioning, and romanization, which LRC can't do consistently.
-
-To make one, start with the [TTML Guide](https://guides.spicylyrics.org/s/ttml):
-
-1. [Import the song](https://guides.spicylyrics.org/s/ttml/doc/1-import-the-song-iHfycCuOSU)
-2. [Import the lyrics](https://guides.spicylyrics.org/s/ttml/doc/2-import-the-lyrics-CK0YxRxPwp)
-3. [Check the lyrics](https://guides.spicylyrics.org/s/ttml/doc/3-check-the-lyrics-ZHDMonddCz)
-4. [Sync the lyrics](https://guides.spicylyrics.org/s/ttml/doc/4-sync-the-lyrics-MJsQ3M0dIS)
-5. [Add the songwriters](https://guides.spicylyrics.org/s/ttml/doc/5-add-the-songwriters-cP7OWZhyKd)
-6. [Export and test the TTML](https://guides.spicylyrics.org/s/ttml/doc/6-export-and-test-the-ttml-nzae0Py9JJ)
-7. [Submit your first TTML](https://guides.spicylyrics.org/s/ttml/doc/submit-your-first-ttml-sX53doCeNh)
-
-Line-synced TTML is fully valid. If it's your first file, start with whole-word timing and learn syllable splitting later.
-
-| Guide | Covers |
-|-------|--------|
-| [Transcription Guide](https://guides.spicylyrics.org/s/transcription) | Spelling, capitalization, punctuation, ad-libs, censored lyrics, repeats, and romanization |
-| [Splitting Guide](https://guides.spicylyrics.org/s/splitting) | Splitting words into timed syllables, and which splits are accepted |
-| [Uploading and TTML Rules](https://guides.spicylyrics.org/s/tools/doc/uploading-and-ttml-rules-rvofBBi0PV) | What an upload must meet to be approved |
-| [Separating Vocals](https://guides.spicylyrics.org/s/tools/doc/separating-vocals-for-better-syncing-HYKpdByeMF) | Isolating vocals so words are easier to hear while syncing |
-| [TTML Tool Feature Reference](https://guides.spicylyrics.org/s/tools/doc/ttml-tool-feature-reference-hx9XAG06L8) | Every feature of the TTML Tool |
-
-The short version of the rules:
-
-- **The recording is the source of truth.** Check copied lyrics against the exact song version; even official lyrics can be wrong.
-- **No AI transcription or AI timing.** AI vocal separation is fine as a listening aid, and so is the TTML Tool's built-in automation, as long as you check its output.
-- **No filler.** Don't add `[Instrumental]`, section headings, ellipses, or placeholders. Spicy Lyrics draws interludes itself.
-- **One timing mode per file.** Line-synced or word-synced, never both.
-- **One file per distinct version.** Different audio, censorship, intros, or timing need separate TTMLs.
-- **No unreleased songs.** Wait until the song is playable on Spotify in at least one timezone.
-- **Clear the lyrics cache after every upload**, then verify the result against the streamed song.
-
-## Development
-
-Requires [Bun](https://bun.sh) and a working Spicetify install.
+[Bun](https://bun.sh)이 필요합니다.
 
 ```bash
 bun install
-bun run dev
-bun run build
-bun run lint
-bun run fmt
+cd addon
+bun install
+bun run build                              # addon/spicy-furigana.js 생성
+bun test src                               # 확장 시험
+bun test ../src/utils/Lyrics/Furigana      # 후리가나 시험
 ```
 
-## Support the project
+| 경로 | 내용 |
+| --- | --- |
+| `addon/src/` | 확장 소스 |
+| `src/utils/Lyrics/Furigana/` | 읽기 생성과 표시 |
+| `addon/spicy-furigana.js` | 빌드 결과 |
+| `addon/spicy-furigana-loader.js` | 자동 업데이트 로더 |
 
-- Donate to Spikerko on [Ko-fi](https://ko-fi.com/spikerko)
-- Contribute code to this repository
-- Boost the [Discord server](https://discord.gg/lyrc)
-- Report bugs you can reproduce
-- Make accurate TTML lyrics
+빌드 결과를 커밋해 `main`에 올리면 로더를 쓰는 사용자에게 바로 배포됩니다. 저장소의 나머지 부분은 Spicy Lyrics의 소스 코드입니다.
 
-## License
+## 라이선스
 
-The extension is licensed under [AGPL-3.0](./LICENSE). The hosted services, databases, and websites behind Spicy Lyrics are separate and aren't covered by this license.
-
-*Inspired by [Beautiful Lyrics](https://github.com/surfbryce/beautiful-lyrics)*
+[AGPL-3.0](./LICENSE). Spicy Lyrics의 저작권은 원저작자(Spikerko)에게 있습니다. 확장에 함께 묶인 라이브러리는 각자의 라이선스를 따릅니다: kuromoji(Apache-2.0), doublearray(MIT), async, zlibjs, @anthropic-ai/sdk(MIT).
