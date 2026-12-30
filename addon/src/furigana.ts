@@ -1,4 +1,5 @@
 import { KANA_RE, KANJI_RE } from "../../src/utils/Lyrics/Furigana/kana.ts";
+import { applyExceptions } from "../../src/utils/Lyrics/Furigana/exceptions.ts";
 import { withPairs } from "../../src/utils/Lyrics/Furigana/pairs.ts";
 import {
   lineReadings,
@@ -7,6 +8,7 @@ import {
 import { romanizeLines } from "../../src/utils/Lyrics/Furigana/romaji.ts";
 import { readLine, renderReadings } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { onReadings, readingsFor, requestReadings, resetReadings } from "./ai.ts";
+import { getExceptions, onExceptionsChange } from "./exceptions.ts";
 import { rescan, SONG } from "./lines.ts";
 import { loadTokenizer, type Tokenizer } from "./tokenizer.ts";
 
@@ -57,11 +59,13 @@ function load(): void {
 }
 
 // Every source there is for this text so far, in order of trust: the dictionary, the romanization,
-// the model. Worked out afresh each time, so one that arrives late never undoes a better one.
+// the model, the user. Worked out afresh each time, so one that arrives late never undoes a better
+// one.
 function runsFor(text: string) {
   const local = lineReadings(text, tokensFor(text), romanizations.get(text));
   const pairs = readingsFor(text);
-  return pairs ? withPairs(text, local, pairs) : local;
+  const found = pairs ? withPairs(text, local, pairs) : local;
+  return applyExceptions(text, found, getExceptions());
 }
 
 function draw(line: HTMLElement): void {
@@ -101,9 +105,12 @@ async function crossCheck(): Promise<void> {
   if (enabled) batch.forEach(draw);
 }
 
-onReadings(() => {
+function redraw(): void {
   if (enabled && tokenizer) lines.forEach(draw);
-});
+}
+
+onReadings(redraw);
+onExceptionsChange(redraw);
 
 /** Drops the model's readings and asks again under the settings as they are now. */
 export function reloadReadings(): void {

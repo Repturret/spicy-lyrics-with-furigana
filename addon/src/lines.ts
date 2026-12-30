@@ -11,6 +11,7 @@ type Handler = (line: HTMLElement) => void;
 const handlers: Handler[] = [];
 const documents = new Set<Document>();
 let styles = "";
+const setups: ((document: Document) => void)[] = [];
 
 export function onLine(handler: Handler): void {
   handlers.push(handler);
@@ -21,6 +22,11 @@ function scan(node: Element): void {
     ? [node as HTMLElement]
     : [...node.querySelectorAll<HTMLElement>(LINE)];
   for (const line of lines) handlers.forEach((handler) => handler(line));
+}
+
+/** Runs for every window watched from now on. Call before watching. */
+export function onDocument(setup: (document: Document) => void): void {
+  setups.push(setup);
 }
 
 /** Runs the handlers over every line on screen again. */
@@ -35,6 +41,7 @@ export function watchDocument(document: Document): void {
   const style = document.createElement("style");
   style.textContent = styles;
   document.head.appendChild(style);
+  setups.forEach((setup) => setup(document));
 
   new MutationObserver((mutations) => {
     for (const mutation of mutations) {

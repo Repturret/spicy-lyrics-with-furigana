@@ -14,6 +14,8 @@ export const TRANSLATION_CSS = `
 #SpicyLyricsPage .LyricsContainer .LyricsContent .line .${ROW_CLASS} {
   flex: 0 0 100%;
   min-width: 0;
+  /* A click here is a click on the line, which seeks to it. */
+  pointer-events: none;
   font-size: 0.55em;
   line-height: 1.3;
   letter-spacing: 0;

@@ -1,7 +1,8 @@
 import furiganaCss from "../../src/css/Lyrics/Furigana.css";
+import { attachEditing, openExceptions } from "./editor.ts";
 import { processFurigana, prune, reloadReadings, setFurigana } from "./furigana.ts";
 import { watchKorean } from "./korean.ts";
-import { addStyles, onLine, watchDocument } from "./lines.ts";
+import { addStyles, onDocument, onLine, watchDocument } from "./lines.ts";
 import { openTranslationSettings } from "./panel.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
 import { processTranslation, reloadTranslations, TRANSLATION_CSS } from "./translation.ts";
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
   addStyles(TRANSLATION_CSS);
   onLine(processFurigana);
   onLine(processTranslation);
+  onDocument(attachEditing);
   watchDocument(document);
 
   // Popup lyrics live in a window of their own.
@@ -41,6 +43,10 @@ async function main(): Promise<void> {
     Spicetify.LocalStorage.set(FURIGANA_KEY, next ? "on" : "off");
     prune();
     setFurigana(next);
+  }).register();
+
+  new Spicetify.Menu.Item("후리가나 읽기 예외", false, () => {
+    openExceptions(document);
   }).register();
 
   new Spicetify.Menu.Item("가사 번역", loadSettings().enabled, (item) => {

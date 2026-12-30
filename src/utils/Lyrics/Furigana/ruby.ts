@@ -60,9 +60,15 @@ export function splitReading(reading: string, weights: number[]): string[] {
   });
 }
 
-type Portion = { from: number; to: number; reading: string };
+/** Part of a run's reading over part of one element; `run` is the whole it was cut from. */
+type Portion = {
+  from: number;
+  to: number;
+  reading: string;
+  run: { surface: string; reading: string };
+};
 
-function portionsByPart(parts: Part[], runs: KanjiRun[]): Portion[][] {
+function portionsByPart({ parts, text }: LineView, runs: KanjiRun[]): Portion[][] {
   const portions: Portion[][] = parts.map(() => []);
   for (const run of runs) {
     const over = parts
@@ -77,8 +83,13 @@ function portionsByPart(parts: Part[], runs: KanjiRun[]): Portion[][] {
       over.map((slice) => slice.to - slice.from)
     );
     over.forEach((slice, i) => {
-      if (shares[i])
-        portions[slice.index].push({ from: slice.from, to: slice.to, reading: shares[i] });
+      if (!shares[i]) return;
+      portions[slice.index].push({
+        from: slice.from,
+        to: slice.to,
+        reading: shares[i],
+        run: { surface: text.slice(run.start, run.end), reading: run.reading },
+      });
     });
   }
   return portions;
@@ -93,10 +104,13 @@ function fill(element: HTMLElement, text: string, portions: Portion[]): void {
   }
   const content = document.createDocumentFragment();
   let at = 0;
-  for (const { from, to, reading } of portions) {
+  for (const { from, to, reading, run } of portions) {
     if (from > at) content.append(text.slice(at, from));
     const ruby = document.createElement("ruby");
     ruby.className = RUBY_CLASS;
+    // For editing: a reading shared over several elements is corrected as the one word it is.
+    ruby.dataset.surface = run.surface;
+    ruby.dataset.reading = run.reading;
     const rt = document.createElement("rt");
     rt.textContent = reading;
     ruby.append(text.slice(from, to), rt);
@@ -166,7 +180,7 @@ export function readLine(line: HTMLElement): LineView {
 
 /** Sets a line's readings, replacing any it has. An empty list leaves the line as it was built. */
 export function renderReadings(view: LineView, runs: KanjiRun[]): void {
-  const portions = portionsByPart(view.parts, runs);
+  const portions = portionsByPart(view, runs);
   view.parts.forEach((part, i) => {
     const isLine = part.element === view.element;
     if (isLine && portions[i].length === 0 && !view.element.querySelector(`.${LINE_TEXT_CLASS}`))

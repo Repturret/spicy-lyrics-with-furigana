@@ -1,6 +1,13 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 import { alignKanjiRuns } from "./align.ts";
+import {
+  applyExceptions,
+  buildReadingEntry,
+  emptyStore,
+  parseExport,
+  withEntry,
+} from "./exceptions.ts";
 import { mergeRuns } from "./merge.ts";
 import { applyOverrides } from "./overrides.ts";
 import { runsFromPairs, withPairs } from "./pairs.ts";
@@ -113,5 +120,44 @@ describe("readings given as pairs", () => {
       { text: "何", reading: "なん" },
     ]);
     expect(show(text, merged)).toEqual(["1人:ひとり", "何:なん", "絵:え"]);
+  });
+});
+
+describe("the user's exceptions", () => {
+  const store = (...entries: [string, string, string][]) =>
+    entries.reduce(
+      (acc, [context, target, reading]) => withEntry(acc, buildReadingEntry(context, target, reading)),
+      emptyStore()
+    );
+
+  test("replace a run's reading, and a word split across runs", () => {
+    const saved = store(["", "上々", "じょうじょう"]);
+    const split = [{ start: 7, end: 8, reading: "うえ" }];
+    expect(show("I feel 上々", applyExceptions("I feel 上々", split, saved))).toEqual([
+      "上々:じょうじょう",
+    ]);
+    expect(show("至上々", applyExceptions("至上々", [], saved))).toEqual([]);
+  });
+
+  test("give a reading to a lone kanji that had none", () => {
+    expect(show("恋の躁", applyExceptions("恋の躁", [], store(["", "躁", "そう"])))).toEqual([
+      "躁:そう",
+    ]);
+  });
+
+  test("with a context change only the target, and only there", () => {
+    const saved = store(["被告人前", "前", "まえ"]);
+    const runs = [{ start: 3, end: 4, reading: "ぜん" }];
+    expect(show("被告人前", applyExceptions("被告人前", runs, saved))).toEqual(["前:まえ"]);
+  });
+
+  test("read an exported file, and reject one that is not", () => {
+    const file = JSON.stringify({
+      version: 1,
+      reading: [{ id: "x", match: "君", start: 0, end: 1, reading: "くん", enabled: false }],
+    });
+    expect(parseExport(file).reading[0]).toMatchObject({ match: "君", enabled: false });
+    expect(parseExport('{"a":1}')).toBeNull();
+    expect(buildReadingEntry("被告人前", "後", "あと")).toBeNull();
   });
 });
