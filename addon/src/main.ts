@@ -1,9 +1,9 @@
 import furiganaCss from "../../src/css/Lyrics/Furigana.css";
-import { attachEditing, openExceptions } from "./editor.ts";
+import { attachEditing } from "./editor.ts";
 import { processFurigana, prune, reloadReadings, setFurigana } from "./furigana.ts";
 import { watchKorean } from "./korean.ts";
 import { addStyles, forEachDocument, onDocument, onLine, watchDocument } from "./lines.ts";
-import { openTranslationSettings } from "./panel.ts";
+import { openManager, type Tab, type Toggle } from "./manager.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
 import { processTranslation, reloadTranslations, TRANSLATION_CSS } from "./translation.ts";
 
@@ -24,13 +24,12 @@ async function main(): Promise<void> {
   while (
     !(window as any).Spicetify?.LocalStorage ||
     !Spicetify.Menu?.Item ||
-    !Spicetify.PopupModal ||
     !document.body
   ) {
     await sleep(300);
   }
 
-  const furigana = Spicetify.LocalStorage.get(FURIGANA_KEY) !== "off";
+  let furigana = Spicetify.LocalStorage.get(FURIGANA_KEY) !== "off";
   if (!furigana) setFurigana(false);
   addStyles(furiganaCss as unknown as string);
   addStyles(TRANSLATION_CSS);
@@ -39,9 +38,49 @@ async function main(): Promise<void> {
   const applyBlur = (target: Document) =>
     target.documentElement.classList.toggle(NO_BLUR_CLASS, noBlur);
   onDocument(applyBlur);
+
+  const toggles: Toggle[] = [
+    {
+      label: "후리가나",
+      hint: "일본어 가사의 한자 위에 읽기를 붙입니다.",
+      get: () => furigana,
+      set: (on) => {
+        furigana = on;
+        Spicetify.LocalStorage.set(FURIGANA_KEY, on ? "on" : "off");
+        prune();
+        setFurigana(on);
+      },
+    },
+    {
+      label: "가사 번역",
+      hint: "가사 줄 아래에 번역을 붙입니다. 언어와 엔진은 「번역」 탭에서 고릅니다.",
+      get: () => loadSettings().enabled,
+      set: (on) => {
+        saveSettings({ ...loadSettings(), enabled: on });
+        reloadTranslations();
+      },
+    },
+    {
+      label: "가사 줄 흐림 끄기",
+      hint: "부르지 않는 줄도 선명하게 보여 줍니다.",
+      get: () => noBlur,
+      set: (on) => {
+        noBlur = on;
+        Spicetify.LocalStorage.set(NO_BLUR_KEY, on ? "on" : "off");
+        forEachDocument(applyBlur);
+      },
+    },
+  ];
+  function open(target: Document, tab: Tab = "general"): void {
+    openManager(target, tab, toggles, () => {
+      reloadTranslations();
+      reloadReadings();
+    });
+  }
+
   onLine(processFurigana);
   onLine(processTranslation);
-  onDocument(attachEditing);
+  onDocument((target) => attachEditing(target, (from) => open(from, "exceptions")));
   watchDocument(document);
 
   // Popup lyrics live in a window of their own.
@@ -51,38 +90,9 @@ async function main(): Promise<void> {
 
   if (localStorage.getItem("SpicyLyrics-language") !== "en") watchKorean(document);
 
-  new Spicetify.Menu.Item("후리가나", furigana, (item) => {
-    const next = !item.isEnabled;
-    item.setState(next);
-    Spicetify.LocalStorage.set(FURIGANA_KEY, next ? "on" : "off");
-    prune();
-    setFurigana(next);
-  }).register();
+  // One entry in the profile menu; everything else is inside the window it opens.
+  new Spicetify.Menu.Item("후리가나·번역", false, () => open(document)).register();
 
-  new Spicetify.Menu.Item("가사 줄 흐림 끄기", noBlur, (item) => {
-    noBlur = !item.isEnabled;
-    item.setState(noBlur);
-    Spicetify.LocalStorage.set(NO_BLUR_KEY, noBlur ? "on" : "off");
-    forEachDocument(applyBlur);
-  }).register();
-
-  new Spicetify.Menu.Item("후리가나 읽기 예외", false, () => {
-    openExceptions(document);
-  }).register();
-
-  new Spicetify.Menu.Item("가사 번역", loadSettings().enabled, (item) => {
-    const next = !item.isEnabled;
-    item.setState(next);
-    saveSettings({ ...loadSettings(), enabled: next });
-    reloadTranslations();
-  }).register();
-
-  new Spicetify.Menu.Item("번역·후리가나 설정", false, () => {
-    openTranslationSettings(() => {
-      reloadTranslations();
-      reloadReadings();
-    });
-  }).register();
 }
 
 main();

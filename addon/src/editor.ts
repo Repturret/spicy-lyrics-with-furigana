@@ -11,93 +11,18 @@ import {
   withEntryEnabled,
   withoutEntry,
 } from "../../src/utils/Lyrics/Furigana/exceptions.ts";
+import { button, checkbox, INPUT, input, make, openDialog, row } from "./dialog.ts";
 import { getExceptions, updateExceptions } from "./exceptions.ts";
 import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { positionOfLine, songOfLine } from "./furigana.ts";
 import { playingSong } from "./song.ts";
 
-/**
- * Correcting readings: right-click one in the lyrics, or manage the list from the profile menu.
- * The dialogs are the add-on's own, placed in whichever window asked, so they show over fullscreen
- * and in popup lyrics.
- */
+/** Correcting readings: right-click one in the lyrics, or manage the list in the settings window. */
 
-const INPUT =
-  "box-sizing:border-box;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:#242424;color:#fff;font:inherit;min-width:0";
+type OpenList = (document: Document) => void;
+
 const HINT =
   "문맥은 선택입니다. 문맥을 被告人前, 대상을 前로 하면 被告人 뒤의 前에만 적용됩니다. 비우면 대상이 홀로 쓰인 모든 곳에 적용됩니다.";
-
-type Attributes = { [key: string]: string };
-
-function make<K extends keyof HTMLElementTagNameMap>(
-  document: Document,
-  tag: K,
-  style = "",
-  text = "",
-  attributes: Attributes = {}
-): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  element.style.cssText = style;
-  element.textContent = text;
-  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
-  return element;
-}
-
-function button(document: Document, text: string, primary = false): HTMLButtonElement {
-  return make(
-    document,
-    "button",
-    `padding:8px 16px;border-radius:20px;border:0;cursor:pointer;font:inherit;white-space:nowrap;background:${primary ? "#1ed760;color:#000" : "rgba(255,255,255,.12);color:#fff"}`,
-    text,
-    { type: "button" }
-  );
-}
-
-function input(document: Document, placeholder: string, value = ""): HTMLInputElement {
-  const element = make(document, "input", INPUT, "", { type: "text", placeholder });
-  element.value = value;
-  element.spellcheck = false;
-  element.autocomplete = "off";
-  return element;
-}
-
-function openDialog(document: Document, title: string, width: number) {
-  document.querySelector(".SL_Dialog")?.remove();
-  const backdrop = make(
-    document,
-    "div",
-    "position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:16px;box-sizing:border-box",
-    "",
-    { class: "SL_Dialog" }
-  );
-  const panel = make(
-    document,
-    "div",
-    `width:${width}px;max-width:100%;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:22px;box-sizing:border-box;border-radius:12px;background:#181818;color:#fff;font:14px/1.5 var(--font-family, sans-serif);text-align:left`,
-    "",
-    { role: "dialog", "aria-modal": "true", "aria-label": title }
-  );
-  panel.append(make(document, "h2", "margin:0;font-size:18px", title));
-  backdrop.append(panel);
-  const close = () => backdrop.remove();
-  backdrop.addEventListener("mousedown", (event) => {
-    if (event.target === backdrop) close();
-  });
-  // Keys typed here are not the player's shortcuts.
-  backdrop.addEventListener("keydown", (event) => {
-    event.stopPropagation();
-    if (event.key === "Escape") close();
-  });
-  backdrop.addEventListener("keyup", (event) => event.stopPropagation());
-  document.body.append(backdrop);
-  return { panel, close };
-}
-
-function row(document: Document, ...children: HTMLElement[]): HTMLElement {
-  const element = make(document, "div", "display:flex;gap:8px;flex-wrap:wrap;align-items:center");
-  element.append(...children);
-  return element;
-}
 
 const same = (entry: ReadingException, surface: string, songId?: string) =>
   entry.match === surface &&
@@ -105,18 +30,6 @@ const same = (entry: ReadingException, surface: string, songId?: string) =>
   entry.end === surface.length &&
   entry.songId === songId &&
   !entry.spot;
-
-function checkbox(document: Document, text: string, style = "") {
-  const box = make(document, "input", "width:16px;height:16px;margin:0", "", { type: "checkbox" });
-  const caption = make(document, "span", "", text);
-  const label = make(
-    document,
-    "label",
-    `display:flex;gap:8px;align-items:center;cursor:pointer;${style}`
-  );
-  label.append(box, caption);
-  return { label, box, caption };
-}
 
 const songText = (song: Song | undefined) =>
   song ? `이 곡 한정 (${song.title})` : "이 곡 한정 (재생 중인 곡 없음)";
@@ -162,7 +75,8 @@ function openEditor(
   surface: string,
   reading: string,
   song: Song | undefined,
-  spot: Spot | undefined
+  spot: Spot | undefined,
+  openList: OpenList
 ): void {
   const { panel, close } = openDialog(document, `읽기 수정: ${surface}`, 420);
   const value = input(document, "읽기 (히라가나)", reading);
@@ -220,7 +134,7 @@ function openEditor(
   const submit = button(document, "저장", true);
   submit.addEventListener("click", save);
   const list = button(document, "예외 목록");
-  list.addEventListener("click", () => openExceptions(document));
+  list.addEventListener("click", () => openList(document));
   const cancel = button(document, "취소");
   cancel.addEventListener("click", close);
   const actions = row(document, submit, cancel, list);
@@ -249,9 +163,8 @@ function openEditor(
   value.select();
 }
 
-/** The list of saved readings. */
-export function openExceptions(document: Document): void {
-  const { panel, close } = openDialog(document, "후리가나 읽기 예외", 560);
+/** The list of saved readings, drawn into `panel`. */
+export function renderExceptions(document: Document, panel: HTMLElement): void {
   const search = input(document, "검색");
   const list = make(document, "div", "display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto;flex-shrink:0");
   const context = input(document, "문맥 (선택)");
@@ -414,16 +327,13 @@ export function openExceptions(document: Document): void {
       status.textContent = "아래 내용을 직접 복사하세요.";
     }
   });
-  const done = button(document, "닫기");
-  done.addEventListener("click", close);
-
   panel.append(
     search,
     list,
     row(document, context, target, reading, addButton),
     ...scope.elements,
     make(document, "small", "opacity:.7", HINT),
-    row(document, importFile, importText, copy, done),
+    row(document, importFile, importText, copy),
     pasted,
     file,
     status
@@ -463,7 +373,12 @@ function nearestReading(line: Element, x: number, y: number): HTMLElement | unde
   return measured.sort((a, b) => a.far - b.far)[0]?.ruby;
 }
 
-function edit(event: Event, document: Document, ruby: HTMLElement | undefined): void {
+function edit(
+  event: Event,
+  document: Document,
+  ruby: HTMLElement | undefined,
+  openList: OpenList
+): void {
   if (!ruby?.dataset.surface) return;
   event.preventDefault();
   event.stopPropagation();
@@ -477,7 +392,8 @@ function edit(event: Event, document: Document, ruby: HTMLElement | undefined): 
     line && songOfLine(line),
     position === undefined
       ? undefined
-      : spotOf(readLine(line).text, position, Number(ruby.dataset.start))
+      : spotOf(readLine(line).text, position, Number(ruby.dataset.start)),
+    openList
   );
 }
 
@@ -486,7 +402,7 @@ function edit(event: Event, document: Document, ruby: HTMLElement | undefined): 
  * double-click on a reading. Listens ahead of the lyrics extension, so a press on a reading does
  * not also seek.
  */
-export function attachEditing(document: Document): void {
+export function attachEditing(document: Document, openList: OpenList): void {
   const inLyrics = (event: Event) => !!(event.target as Element).closest?.(LYRICS);
   document.addEventListener(
     "click",
@@ -502,7 +418,7 @@ export function attachEditing(document: Document): void {
     "dblclick",
     (event) => {
       if (!inLyrics(event)) return;
-      edit(event, document, readingAt(document, event.clientX, event.clientY));
+      edit(event, document, readingAt(document, event.clientX, event.clientY), openList);
     },
     true
   );
@@ -511,7 +427,8 @@ export function attachEditing(document: Document): void {
     (event) => {
       if (!inLyrics(event)) return;
       const line = (event.target as Element).closest(".line");
-      if (line) edit(event, document, nearestReading(line, event.clientX, event.clientY));
+      if (!line) return;
+      edit(event, document, nearestReading(line, event.clientX, event.clientY), openList);
     },
     true
   );
