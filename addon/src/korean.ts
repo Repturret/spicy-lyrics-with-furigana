@@ -70,8 +70,9 @@ function visit(node: Node): void {
   }
 }
 
-export function watchKorean(document: Document): void {
-  new MutationObserver((mutations) => {
+/** Returns how to stop. Text already replaced stays as it is. */
+export function watchKorean(document: Document): () => void {
+  const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       if (mutation.type === "childList") mutation.addedNodes.forEach(visit);
       else if (mutation.type === "characterData") visit(mutation.target);
@@ -79,7 +80,8 @@ export function watchKorean(document: Document): void {
         translateAttributes(mutation.target as Element);
       }
     }
-  }).observe(document.body, {
+  });
+  observer.observe(document.body, {
     childList: true,
     subtree: true,
     characterData: true,
@@ -87,4 +89,5 @@ export function watchKorean(document: Document): void {
     attributeFilter: ATTRIBUTES,
   });
   visit(document.body);
+  return () => observer.disconnect();
 }

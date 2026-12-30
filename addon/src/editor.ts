@@ -21,14 +21,12 @@ import {
 } from "./exceptions.ts";
 import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { positionOfLine, songOfLine } from "./furigana.ts";
+import { t } from "./i18n.ts";
 import { playingSong } from "./song.ts";
 
 /** Correcting readings: right-click one in the lyrics, or manage the list in the settings window. */
 
 type OpenList = (document: Document) => void;
-
-const HINT =
-  "문맥은 선택입니다. 문맥을 被告人前, 대상을 前로 하면 被告人 뒤의 前에만 적용됩니다. 비우면 대상이 홀로 쓰인 모든 곳에 적용됩니다.";
 
 const same = (entry: ReadingException, surface: string, songId?: string) =>
   entry.match === surface &&
@@ -38,7 +36,7 @@ const same = (entry: ReadingException, surface: string, songId?: string) =>
   !entry.spot;
 
 const songText = (song: Song | undefined) =>
-  song ? `이 곡 한정 (${song.title})` : "이 곡 한정 (재생 중인 곡 없음)";
+  song ? t("scope.song", { title: song.title }) : t("scope.noSong");
 
 /**
  * The "this song only" box with the "this part only" one under it. A part is in a song, so ticking
@@ -64,9 +62,7 @@ function scopeOptions(document: Document, onChange: () => void = () => {}) {
     song.caption.textContent = songText(of.song);
     song.box.disabled = !of.song;
     song.box.checked = of.onlySong && !!of.song;
-    part.caption.textContent = of.hasSpot
-      ? "이 부분 한정 (이 줄의 이 자리만)"
-      : "이 부분 한정 (가사에서 오른쪽 클릭해 지정)";
+    part.caption.textContent = t(of.hasSpot ? "scope.part" : "scope.pickPart");
     part.box.disabled = !of.hasSpot;
     part.label.style.opacity = of.hasSpot ? "1" : "0.5";
     part.box.checked = of.onlyPart && of.hasSpot;
@@ -84,9 +80,9 @@ function openEditor(
   spot: Spot | undefined,
   openList: OpenList
 ): void {
-  const { panel, close } = openDialog(document, `읽기 수정: ${surface}`, 420);
-  const value = input(document, "읽기 (히라가나)", reading);
-  const context = input(document, "문맥 (선택)");
+  const { panel, close } = openDialog(document, t("editor.title", { word: surface }), 420);
+  const value = input(document, t("field.reading"), reading);
+  const context = input(document, t("field.context"));
   const status = make(document, "div", "color:#ff8a8a;min-height:1.5em");
   const saved = getExceptions().reading;
   const forPart =
@@ -117,7 +113,7 @@ function openEditor(
       scope.part.checked ? spot : undefined
     );
     if (!entry) {
-      status.textContent = "대상은 문맥에 포함되어야 하고 읽기는 비울 수 없습니다.";
+      status.textContent = t("entry.invalid");
       return;
     }
     updateExceptions((store) => {
@@ -137,17 +133,17 @@ function openEditor(
     });
   }
 
-  const submit = button(document, "저장", true);
+  const submit = button(document, t("save"), true);
   submit.addEventListener("click", save);
-  const list = button(document, "예외 목록");
+  const list = button(document, t("editor.list"));
   list.addEventListener("click", () => openList(document));
-  const cancel = button(document, "취소");
+  const cancel = button(document, t("cancel"));
   cancel.addEventListener("click", close);
   const actions = row(document, submit, cancel, list);
   if (existing) {
     const remove = button(
       document,
-      existing.spot ? "이 부분 예외 삭제" : existing.songId ? "이 곡 예외 삭제" : "저장한 예외 삭제"
+      t(existing.spot ? "delete.spot" : existing.songId ? "delete.song" : "delete.saved")
     );
     remove.addEventListener("click", () => {
       deleteException(existing.id);
@@ -159,7 +155,7 @@ function openEditor(
   panel.append(
     value,
     context,
-    make(document, "small", "opacity:.7", HINT),
+    make(document, "small", "opacity:.7", t("hint.context")),
     ...scope.elements,
     status,
     actions
@@ -171,11 +167,11 @@ function openEditor(
 
 /** The list of saved readings, drawn into `panel`. */
 export function renderExceptions(document: Document, panel: HTMLElement): void {
-  const search = input(document, "검색");
+  const search = input(document, t("field.search"));
   const list = make(document, "div", "display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto;flex-shrink:0");
-  const context = input(document, "문맥 (선택)");
-  const target = input(document, "대상 한자");
-  const reading = input(document, "읽기 (히라가나)");
+  const context = input(document, t("field.context"));
+  const target = input(document, t("field.target"));
+  const reading = input(document, t("field.reading"));
   const status = make(document, "div", "opacity:.85;min-height:1.5em");
   for (const field of [context, target, reading]) field.style.flex = "1 1 120px";
   const song = playingSong();
@@ -189,13 +185,11 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     scope.set({ song, hasSpot: false, onlySong: false, onlyPart: false });
   };
 
-  const undo = button(document, "실행 취소");
+  const undo = button(document, t("undo.button"));
   const gone = make(document, "span", "opacity:.85");
   const undoRow = row(document, undo, gone);
   undo.addEventListener("click", () => {
-    status.textContent = undoDelete()
-      ? "되돌렸습니다."
-      : "같은 항목이 새로 저장돼 있어 되돌리지 않았습니다.";
+    status.textContent = t(undoDelete() ? "undo.done" : "undo.conflict");
     render();
   });
 
@@ -203,7 +197,10 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     const last = lastDeleted();
     undoRow.style.display = last ? "flex" : "none";
     if (last) {
-      gone.textContent = `삭제함: ${last.match.slice(last.start, last.end)} → ${last.reading}`;
+      gone.textContent = t("undo.deleted", {
+        word: last.match.slice(last.start, last.end),
+        reading: last.reading,
+      });
     }
     const query = search.value.trim().toLowerCase();
     const entries = getExceptions().reading.filter(
@@ -214,7 +211,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
       ...entries.map((entry) => {
         const toggle = make(document, "input", "width:16px;height:16px", "", {
           type: "checkbox",
-          title: "사용",
+          title: t("list.use"),
         });
         toggle.checked = entry.enabled;
         toggle.addEventListener("change", () => {
@@ -226,22 +223,20 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
           "button",
           `flex:1;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:16px;cursor:pointer;opacity:${entry.enabled ? 1 : 0.45}`,
           "",
-          { type: "button", title: "눌러서 수정" }
+          { type: "button", title: t("list.edit") }
         );
         const ruby = document.createElement("ruby");
         ruby.append(entry.match.slice(entry.start, entry.end));
         ruby.append(make(document, "rt", "font-size:.7em", entry.reading));
         word.append(entry.match.slice(0, entry.start), ruby, entry.match.slice(entry.end));
         if (entry.songId) {
-          const where = entry.spot ? ` · 이 부분: ${entry.spot.text}` : " 한정";
-          word.append(
-            make(
-              document,
-              "small",
-              "opacity:.6;font-size:12px",
-              `  ${entry.songTitle ?? "곡 한정"}${where}`
-            )
-          );
+          const title = entry.songTitle;
+          const where = !title
+            ? t("list.unknownSong")
+            : entry.spot
+              ? t("list.spot", { title, text: entry.spot.text })
+              : t("list.song", { title });
+          word.append(make(document, "small", "opacity:.6;font-size:12px", `  ${where}`));
         }
         word.addEventListener("click", () => {
           context.value = entry.start === 0 && entry.end === entry.match.length ? "" : entry.match;
@@ -256,7 +251,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
           });
           reading.focus();
         });
-        const remove = button(document, "삭제");
+        const remove = button(document, t("delete"));
         remove.addEventListener("click", () => {
           deleteException(entry.id);
           status.textContent = "";
@@ -269,7 +264,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     );
     if (entries.length === 0) {
       list.append(
-        make(document, "div", "opacity:.7", "예외가 없습니다. 가사의 후리가나를 오른쪽 클릭해도 추가할 수 있습니다.")
+        make(document, "div", "opacity:.7", t("list.empty"))
       );
     }
   };
@@ -285,7 +280,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
       scope.part.checked && edited?.match === target.value.trim() ? edited.spot : undefined
     );
     if (!entry) {
-      status.textContent = "대상은 문맥에 포함되어야 하고 읽기는 비울 수 없습니다.";
+      status.textContent = t("entry.invalid");
       return;
     }
     status.textContent = "";
@@ -294,7 +289,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     reset();
     render();
   };
-  const addButton = button(document, "추가 / 수정", true);
+  const addButton = button(document, t("list.add"), true);
   addButton.addEventListener("click", add);
   for (const field of [context, target, reading]) {
     field.addEventListener("keydown", (event) => {
@@ -305,11 +300,11 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
   const load = (text: string) => {
     const incoming = parseExport(text);
     if (!incoming) {
-      status.textContent = "예외 내보내기 파일이 아닙니다.";
+      status.textContent = t("import.invalid");
       return;
     }
     updateExceptions((store) => mergeStores(store, incoming));
-    status.textContent = `${incoming.reading.length}개 항목을 가져왔습니다.`;
+    status.textContent = t("import.done", { count: incoming.reading.length });
     render();
   };
   const file = make(document, "input", "display:none", "", { type: "file", accept: ".json" });
@@ -320,7 +315,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
   });
   const pasted = make(document, "textarea", `${INPUT};width:100%;display:none`, "", {
     rows: "4",
-    placeholder: "내보낸 내용을 여기에 붙여넣으세요",
+    placeholder: t("import.placeholder"),
   });
   pasted.addEventListener("input", () => {
     if (parseExport(pasted.value)) {
@@ -329,24 +324,24 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     }
   });
 
-  const importFile = button(document, "파일에서 가져오기");
+  const importFile = button(document, t("import.file"));
   importFile.addEventListener("click", () => file.click());
-  const importText = button(document, "붙여넣어 가져오기");
+  const importText = button(document, t("import.paste"));
   importText.addEventListener("click", () => {
     pasted.style.display = "block";
     pasted.focus();
   });
-  const copy = button(document, "내보내기 (복사)");
+  const copy = button(document, t("export.button"));
   copy.addEventListener("click", async () => {
     const text = JSON.stringify(getExceptions(), null, 2);
     try {
       await document.defaultView.navigator.clipboard.writeText(text);
-      status.textContent = "클립보드에 복사했습니다.";
+      status.textContent = t("export.copied");
     } catch {
       pasted.style.display = "block";
       pasted.value = text;
       pasted.select();
-      status.textContent = "아래 내용을 직접 복사하세요.";
+      status.textContent = t("export.manual");
     }
   });
   panel.append(
@@ -355,7 +350,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     undoRow,
     row(document, context, target, reading, addButton),
     ...scope.elements,
-    make(document, "small", "opacity:.7", HINT),
+    make(document, "small", "opacity:.7", t("hint.context")),
     row(document, importFile, importText, copy),
     pasted,
     file,

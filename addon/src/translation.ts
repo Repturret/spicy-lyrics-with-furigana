@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { rescan, SONG } from "./lines.ts";
 import { loadSettings } from "./settings.ts";
@@ -145,7 +146,7 @@ async function flush(session: Session): Promise<void> {
       if (session.failed) return;
       session.failed = true;
       const reason = error instanceof Error ? error.message : String(error);
-      Spicetify.showNotification(`LLM 번역 실패: ${reason.slice(0, 140)}`, true);
+      Spicetify.showNotification(t("error.llm", { reason: reason.slice(0, 140) }), true);
     }
   );
 }

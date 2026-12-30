@@ -32,11 +32,19 @@ const DEFAULTS: TranslationSettings = {
   prompt: "",
 };
 
+let defaultTarget = DEFAULTS.target;
+
+/** The language to translate into until one has been saved. */
+export function setDefaultTarget(target: string): void {
+  defaultTarget = target;
+}
+
 export function loadSettings(): TranslationSettings {
+  const defaults = { ...DEFAULTS, target: defaultTarget };
   try {
-    return { ...DEFAULTS, ...JSON.parse(Spicetify.LocalStorage.get(KEY) ?? "{}") };
+    return { ...defaults, ...JSON.parse(Spicetify.LocalStorage.get(KEY) ?? "{}") };
   } catch {
-    return { ...DEFAULTS };
+    return defaults;
   }
 }
 

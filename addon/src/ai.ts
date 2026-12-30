@@ -1,3 +1,4 @@
+import { t } from "./i18n.ts";
 import { KANJI_RE } from "../../src/utils/Lyrics/Furigana/kana.ts";
 import type { ReadingPair } from "../../src/utils/Lyrics/Furigana/pairs.ts";
 import { llmConfig, loadSettings } from "./settings.ts";
@@ -65,7 +66,7 @@ async function flush(): Promise<void> {
     if (notified) return;
     notified = true;
     const reason = error instanceof Error ? error.message : String(error);
-    Spicetify.showNotification(`AI 후리가나 실패: ${reason.slice(0, 140)}`, true);
+    Spicetify.showNotification(t("error.aiReadings", { reason: reason.slice(0, 140) }), true);
   }
 }
 

@@ -1,10 +1,11 @@
 import furiganaCss from "../../src/css/Lyrics/Furigana.css";
 import { attachEditing } from "./editor.ts";
 import { processFurigana, prune, reloadReadings, setFurigana } from "./furigana.ts";
+import { language, t } from "./i18n.ts";
 import { watchKorean } from "./korean.ts";
 import { addStyles, forEachDocument, onDocument, onLine, watchDocument } from "./lines.ts";
 import { openManager, type Tab, type Toggle } from "./manager.ts";
-import { loadSettings, saveSettings } from "./settings.ts";
+import { loadSettings, saveSettings, setDefaultTarget } from "./settings.ts";
 import { watchTiming } from "./timing.ts";
 import { processTranslation, reloadTranslations, TRANSLATION_CSS } from "./translation.ts";
 
@@ -58,6 +59,11 @@ async function main(): Promise<void> {
   ) {
     await sleep(300);
   }
+  // Spotify's language is filled in a moment after the rest. Not waited for long.
+  for (let tries = 0; tries < 20 && !Spicetify.Locale?.getLocale?.(); tries++) await sleep(250);
+  setDefaultTarget(language());
+  // The translation settings were read before the default was known.
+  reloadTranslations();
 
   let furigana = Spicetify.LocalStorage.get(FURIGANA_KEY) !== "off";
   if (!furigana) setFurigana(false);
@@ -73,8 +79,8 @@ async function main(): Promise<void> {
 
   const toggles: Toggle[] = [
     {
-      label: "후리가나",
-      hint: "일본어 가사의 한자 위에 읽기를 붙입니다.",
+      label: "furigana.label",
+      hint: "furigana.hint",
       get: () => furigana,
       set: (on) => {
         furigana = on;
@@ -84,8 +90,8 @@ async function main(): Promise<void> {
       },
     },
     {
-      label: "가사 번역",
-      hint: "가사 줄 아래에 번역을 붙입니다. 언어와 엔진은 「번역」 탭에서 고릅니다.",
+      label: "translate.label",
+      hint: "translate.hint",
       get: () => loadSettings().enabled,
       set: (on) => {
         saveSettings({ ...loadSettings(), enabled: on });
@@ -93,8 +99,8 @@ async function main(): Promise<void> {
       },
     },
     {
-      label: "가사 줄 흐림 끄기",
-      hint: "부르지 않는 줄도 선명하게 보여 줍니다.",
+      label: "blur.label",
+      hint: "blur.hint",
       get: () => noBlur,
       set: (on) => {
         noBlur = on;
@@ -103,10 +109,34 @@ async function main(): Promise<void> {
       },
     },
   ];
+  // Spicy Lyrics' own screens are put in Korean only when that is the language, and not when Spicy
+  // Lyrics itself was told to stay in English.
+  let stopKorean: (() => void) | undefined;
+  const applyKorean = () => {
+    const wanted = language() === "ko" && localStorage.getItem("SpicyLyrics-language") !== "en";
+    if (wanted) stopKorean ??= watchKorean(document);
+    else {
+      stopKorean?.();
+      stopKorean = undefined;
+    }
+  };
+
+  // One entry in the profile menu; everything else is inside the window it opens.
+  const entry = new Spicetify.Menu.Item(t("app.title"), false, () => open(document));
   function open(target: Document, tab: Tab = "general"): void {
-    openManager(target, tab, toggles, () => {
-      reloadTranslations();
-      reloadReadings();
+    openManager(target, tab, {
+      toggles,
+      onTranslationSaved: () => {
+        reloadTranslations();
+        reloadReadings();
+      },
+      onLanguage: () => {
+        const before = loadSettings().target;
+        setDefaultTarget(language());
+        entry.setName(t("app.title"));
+        applyKorean();
+        if (loadSettings().target !== before) reloadTranslations();
+      },
     });
   }
 
@@ -121,11 +151,8 @@ async function main(): Promise<void> {
   popup?.addEventListener("enter", (event: any) => watchDocument(event.window.document));
   if (popup?.window) watchDocument(popup.window.document);
 
-  if (localStorage.getItem("SpicyLyrics-language") !== "en") watchKorean(document);
-
-  // One entry in the profile menu; everything else is inside the window it opens.
-  new Spicetify.Menu.Item("후리가나·번역", false, () => open(document)).register();
-
+  applyKorean();
+  entry.register();
 }
 
 main();

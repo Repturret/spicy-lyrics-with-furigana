@@ -1,4 +1,5 @@
 import { button, INPUT, make, row } from "./dialog.ts";
+import { t } from "./i18n.ts";
 import {
   DEFAULT_MODEL,
   loadSettings,
@@ -10,19 +11,10 @@ import { clearTranslationCache } from "./translate/pipeline.ts";
 
 /** The translation tab of the settings window. */
 
-const LANGUAGES: [string, string][] = [
-  ["ko", "한국어"],
-  ["en", "영어"],
-  ["ja", "일본어"],
-  ["zh-CN", "중국어(간체)"],
-  ["zh-TW", "중국어(번체)"],
-  ["es", "스페인어"],
-  ["fr", "프랑스어"],
-  ["de", "독일어"],
-];
+const TARGETS = ["ko", "en", "ja", "zh-CN", "zh-TW", "es", "fr", "de"] as const;
 
-const PROVIDERS: [Provider, string][] = [
-  ["google", "Google 번역 (키 필요 없음)"],
+const providers = (): [Provider, string][] => [
+  ["google", t("engine.google")],
   ["openai", "OpenAI"],
   ["anthropic", "Anthropic (Claude)"],
   ["gemini", "Google Gemini"],
@@ -68,8 +60,12 @@ export function renderTranslationSettings(
   const settings = loadSettings();
   const form = make(document, "form", "display:flex;flex-direction:column;gap:16px");
 
-  const target = select(document, LANGUAGES, settings.target);
-  const provider = select(document, PROVIDERS, settings.provider);
+  const target = select(
+    document,
+    TARGETS.map((code): [string, string] => [code, t(`target.${code}`)]),
+    settings.target
+  );
+  const provider = select(document, providers(), settings.provider);
   const model = input(document, "text", "");
   const key = input(document, "password", "");
   key.autocomplete = "off";
@@ -79,16 +75,11 @@ export function renderTranslationSettings(
   prompt.value = settings.prompt;
 
   const llmFields = [
-    field(document, "모델", model, "비워 두면 회색으로 보이는 기본 모델을 씁니다."),
-    field(document, "API 키", key, "이 PC의 Spotify 저장소에 암호화 없이 저장됩니다."),
-    field(document, "2차 교정", revision, "1차 번역을 한 번 더 손봅니다. 요청이 하나 늘어납니다."),
-    field(
-      document,
-      "AI 후리가나 보정",
-      aiReadings,
-      "일본어 곡마다 요청이 하나 늘어납니다. 노래에서 부르는 읽기로 바꿉니다. 고정 읽기 규칙이 우선합니다."
-    ),
-    field(document, "추가 지침", prompt, "번역에 쓰며, 기본 규칙 뒤에 덧붙입니다."),
+    field(document, t("model.label"), model, t("model.hint")),
+    field(document, t("key.label"), key, t("key.hint")),
+    field(document, t("revision.label"), revision, t("revision.hint")),
+    field(document, t("aiReadings.label"), aiReadings, t("aiReadings.hint")),
+    field(document, t("prompt.label"), prompt, t("prompt.hint")),
   ];
 
   // Each provider keeps its own model and key while the tab is open.
@@ -114,17 +105,17 @@ export function renderTranslationSettings(
   show();
 
   const status = make(document, "div", "opacity:.85;min-height:1.5em");
-  const clear = button(document, "번역 캐시 지우기");
+  const clear = button(document, t("cache.clear"));
   clear.addEventListener("click", () => {
     clearTranslationCache();
-    status.textContent = "저장해 둔 번역과 AI 읽기를 지웠습니다.";
+    status.textContent = t("cache.cleared");
   });
-  const save = button(document, "저장", true);
+  const save = button(document, t("save"), true);
   save.type = "submit";
 
   form.append(
-    field(document, "번역 언어", target),
-    field(document, "번역 엔진", provider),
+    field(document, t("target.label"), target),
+    field(document, t("engine.label"), provider),
     ...llmFields,
     row(document, save, clear),
     status
@@ -143,7 +134,7 @@ export function renderTranslationSettings(
       models: settings.models,
       keys: settings.keys,
     });
-    status.textContent = "저장했습니다.";
+    status.textContent = t("saved");
     onSave();
   });
   panel.append(form);
