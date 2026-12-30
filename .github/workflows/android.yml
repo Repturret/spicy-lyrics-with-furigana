@@ -22,12 +22,16 @@ jobs:
           java-version: 21
           cache: gradle
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - name: Test and build the screen
         working-directory: mobile/web
         run: |
           bun install --frozen-lockfile
           bun test src
           bun run build
+          # The committed page is what installed apps download: it has to be this one.
+          git diff --exit-code app.html
       - name: Test and build the app
         working-directory: mobile/android
         run: ./gradlew --console=plain testDebugUnitTest assembleDebug
