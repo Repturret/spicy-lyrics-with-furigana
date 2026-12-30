@@ -1,6 +1,6 @@
 import { KANA_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
 import { type Line, parsePlain, parseSynced } from "./lrc.ts";
-import { splitShare, withWords } from "./words.ts";
+import { estimateWords, splitShare, withWords } from "./words.ts";
 
 /** Lyrics from LRCLIB for the song that is playing. */
 
@@ -91,7 +91,7 @@ export async function findLyrics(
 export function linesOf(candidate: Candidate): Line[] {
   if (!candidate.syncedLyrics) return parsePlain(candidate.plainLyrics ?? "");
   const lines = parseSynced(candidate.syncedLyrics);
-  return candidate.hasWordSync && candidate.lyricsfile
-    ? withWords(lines, candidate.lyricsfile)
-    : lines;
+  const timed =
+    candidate.hasWordSync && candidate.lyricsfile ? withWords(lines, candidate.lyricsfile) : lines;
+  return estimateWords(timed);
 }

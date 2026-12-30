@@ -80,6 +80,21 @@ export function withWords(lines: Line[], file: string): Line[] {
   });
 }
 
+// Sung more slowly than this, a character is being waited after rather than sung.
+const SLOWEST_MS = 600;
+
+/**
+ * Gives the timed lines that have no word times a fill all the same: an even sweep from the line's
+ * start to the next one's. It is a guess at the timing, and says so with `estimated`.
+ */
+export const estimateWords = (lines: Line[]): Line[] =>
+  lines.map((line, i) => {
+    const length = squeeze(line.text).length;
+    if (line.words || line.start === undefined || length === 0) return line;
+    const end = Math.min(lines[i + 1]?.start ?? Infinity, line.start + length * SLOWEST_MS);
+    return { ...line, words: [{ text: line.text, at: line.start }], end, estimated: true };
+  });
+
 /** How far each word has been sung, in percent. */
 export const filled = (words: Word[], end: number, positionMs: number): number[] =>
   words.map((word, i) => {

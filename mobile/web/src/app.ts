@@ -6,6 +6,7 @@ import { spotOf } from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
 import { KANJI_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
 import type { ReadingPair } from "../../../src/utils/Lyrics/Furigana/pairs.ts";
 import { romanizeLines } from "../../../src/utils/Lyrics/Furigana/romaji.ts";
+import { asked } from "./asked.ts";
 import { bridge, type State, type Track } from "./bridge.ts";
 import { type Choice, loadChoice, saveChoice } from "./choice.ts";
 import { nearest, songOf } from "./editing.ts";
@@ -14,6 +15,7 @@ import { type Candidate, findLyrics, linesOf } from "./find.ts";
 import { currentIndex, scrollTarget } from "./follow.ts";
 import type { Line, Word } from "./lrc.ts";
 import { onLongPress } from "./longpress.ts";
+import { pressable } from "./press.ts";
 import { runsFor } from "./reading.ts";
 import {
   applyTheme,
@@ -53,6 +55,10 @@ const SETTLE_MS = 800;
 const element = (id: string): HTMLElement => document.getElementById(id);
 const lyrics = element("lyrics");
 const message = element("message");
+const playButton = element("play");
+// Play and pause change at the press; the player is heard again once it has caught up.
+const playAsked = asked();
+const showPlaying = (playing: boolean) => playButton.classList.toggle("playing", playing);
 const showTime = timebar(element("timebar"), (ms) => {
   heldUntil = 0;
   bridge().seekTo(ms);
@@ -331,7 +337,7 @@ function place(line: HTMLElement | undefined): void {
 
 function tick(): void {
   const state: State = JSON.parse(bridge().state());
-  element("play").classList.toggle("playing", state.playing);
+  showPlaying(playAsked.show(state.playing, Date.now()));
   allowed = state.access;
   locked = !!state.locked;
   // Over the lock screen there is the song to see and control, and nothing to change.
@@ -480,7 +486,12 @@ element("settings").addEventListener("click", openSettings);
 element("furigana").addEventListener("click", () => flip(setFurigana, furiganaOn()));
 element("translation").addEventListener("click", () => flip(setTranslation, loadSettings().enabled));
 element("previous").addEventListener("click", () => bridge().previous());
-element("play").addEventListener("click", () => {
+playButton.addEventListener("click", () => {
+  if (allowed) {
+    const playing = !playButton.classList.contains("playing");
+    playAsked.ask(playing, Date.now());
+    showPlaying(playing);
+  }
   bridge().playPause();
   // Starting Spotify takes a moment, with nothing else to show for it.
   if (!track && allowed && isCurrentApp()) toast("Spotify를 재생하는 중…");
@@ -497,6 +508,8 @@ for (const event of ["touchstart", "touchmove", "wheel"]) {
     { passive: true }
   );
 }
+
+for (const id of ["previous", "play", "next"]) pressable(element(id));
 
 applyTheme();
 bridge().showWhenLocked?.(overLockOn());

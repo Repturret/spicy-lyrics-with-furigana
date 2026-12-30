@@ -36,6 +36,7 @@ export function renderLines(
     // their own: the line's are inside them.
     if (line.words) {
       element.classList.add("worded");
+      element.classList.toggle("estimated", !!line.estimated);
       element.append(...line.words.map((word) => make("span", "word PartOfWord", word.text)));
     }
     // Chinese characters take their Japanese shapes, whatever the phone's language is.
@@ -79,7 +80,7 @@ export const describe = (candidate: Candidate): string =>
   [
     clock(candidate.duration),
     candidate.syncedLyrics ? "싱크" : "싱크 없음",
-    linesOf(candidate).some((line) => line.words) ? "단어" : "",
+    linesOf(candidate).some((line) => line.words && !line.estimated) ? "단어" : "",
     KANA_RE.test(candidate.syncedLyrics || candidate.plainLyrics) ? "일본어" : "",
   ]
     .filter(Boolean)

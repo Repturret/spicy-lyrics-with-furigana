@@ -164,10 +164,15 @@ main {
 }
 
 .line.now .SL_Translation,
-.line.soon .SL_Translation,
+.line.soon:not(.estimated) .SL_Translation,
 .untimed .SL_Translation {
   color: rgb(var(--ink-rgb) / 0.85);
   transition: color 0.5s ease-in-out;
+}
+
+/* Timed only by the line, the translation brightens and dims in step with its lyric. */
+.line.estimated .SL_Translation {
+  transition: color 0.3s ease;
 }
 
 .untimed .line {
@@ -267,8 +272,26 @@ footer button {
   border-radius: 50%;
 }
 
-footer button:active {
+footer .switch:active {
   background: var(--raised);
+}
+
+/* Pressed, a playback button is a filled circle, which fades once let go. */
+#previous,
+#play,
+#next {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+/* By id, to outrank the fade above: the fill itself is at once. */
+#previous.pressed,
+#play.pressed,
+#next.pressed {
+  background: var(--ink);
+  color: var(--ground);
+  transition: none;
 }
 
 footer .switch {

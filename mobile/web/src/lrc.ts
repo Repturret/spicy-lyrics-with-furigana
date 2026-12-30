@@ -2,10 +2,17 @@
 export type Word = { text: string; at: number };
 
 /**
- * One lyric line; `start` is in milliseconds, and absent in untimed lyrics. A line timed word by word
- * also has its words, whose texts make up the line's, and when the last of them ends.
+ * One lyric line; `start` is in milliseconds, and absent in untimed lyrics. A line that fills as it
+ * is sung also has its words, whose texts make up the line's, and when the last of them ends.
+ * `estimated` marks words that were not timed by the lyrics themselves.
  */
-export type Line = { start: number | undefined; text: string; words?: Word[]; end?: number };
+export type Line = {
+  start: number | undefined;
+  text: string;
+  words?: Word[];
+  end?: number;
+  estimated?: boolean;
+};
 
 const STAMPS = /^(?:\s*\[\d+:\d+(?:\.\d+)?\])+/;
 
