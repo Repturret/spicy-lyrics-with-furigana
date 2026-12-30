@@ -10,11 +10,14 @@
   --veil: rgb(0 0 0 / 0.6);
 }
 
-/* How far a word has been sung. Registered so that it can glide from one value to the next. */
+/*
+ * How far a word has been sung, from 0 to 1. Registered so that it can glide from one value to the
+ * next.
+ */
 @property --fill {
-  syntax: "<percentage>";
+  syntax: "<number>";
   inherits: false;
-  initial-value: 0%;
+  initial-value: 0;
 }
 
 /* The page's ground has to be the app's, which paints the bars around it. */
@@ -139,18 +142,30 @@ main {
  * The words of the line being sung fill as they are sung: a gradient clipped to the glyphs. A
  * reading is outside its word's clip, so it has a gradient of its own. In a word that wraps, the
  * sweep carries on in the next row.
+ *
+ * The edge of the sweep is soft, so that timing a little off is not so plain to see. It travels from
+ * wholly before the word to wholly past it, leaving nothing half lit at either end.
  */
 .line.now .word,
 .line.now .word rt {
   background: linear-gradient(
     to right,
-    var(--ink) var(--fill),
-    rgb(var(--ink-rgb) / 0.42) var(--fill)
+    var(--ink) calc(var(--fill) * (100% + var(--edge)) - var(--edge)),
+    rgb(var(--ink-rgb) / 0.42) calc(var(--fill) * (100% + var(--edge)))
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
   transition: --fill 0.1s linear;
+}
+
+.line.now .word {
+  --edge: 1.5em;
+}
+
+/* The same width in the smaller letters of a reading. */
+.line.now .word rt {
+  --edge: 3.3em;
 }
 
 .SL_Translation {

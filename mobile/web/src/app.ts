@@ -291,13 +291,13 @@ function sing(positionMs: number): void {
 }
 
 function fillWord(element: HTMLElement, word: Word, share: number): void {
-  element.style.setProperty("--fill", `${share}%`);
+  element.style.setProperty("--fill", String(share / 100));
   // A reading is painted by itself, so each one is told how far the sweep is through its characters.
   let from = 0;
   for (const node of element.childNodes) {
     const under = node.firstChild?.textContent ?? node.textContent;
     const rt = (node as Element).querySelector?.("rt");
-    rt?.style.setProperty("--fill", `${partFilled(share, from, under.length, word.text.length)}%`);
+    rt?.style.setProperty("--fill", String(partFilled(share, from, under.length, word.text.length) / 100));
     from += under.length;
   }
 }
