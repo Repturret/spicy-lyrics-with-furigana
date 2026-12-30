@@ -4,6 +4,7 @@ import { loadSettings } from "./settings.ts";
 import { cachedSong, keyOf } from "./song.ts";
 import { SOON_CLASS } from "./timing.ts";
 import { translateSong } from "./translate/pipeline.ts";
+import { alreadyIn } from "./translate/quality.ts";
 
 /** A translation row under each lyric line. */
 
@@ -117,7 +118,10 @@ async function loadSong(session: Session): Promise<void> {
 
 async function flush(session: Session): Promise<void> {
   if (!session.loaded) await loadSong(session);
-  const keys = [...session.queue];
+  // Lines already in the target language are not asked about; they stay as context for the others.
+  const keys = [...session.queue].filter(
+    (key) => !alreadyIn(session.texts.get(key), settings.target)
+  );
   session.queue.clear();
   if (keys.length === 0) return;
 

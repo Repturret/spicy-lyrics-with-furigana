@@ -1,4 +1,24 @@
 /**
+ * A line that needs no translating: every letter of it belongs to the target language. Only said of
+ * languages their letters give away; a line with another language mixed in is still translated.
+ */
+export function alreadyIn(text: string, targetLanguage: string): boolean {
+  const letters = text.match(/\p{L}/gu);
+  if (!letters) return false;
+  if (/^ko/i.test(targetLanguage)) {
+    return letters.every((letter) => /\p{Script=Hangul}/u.test(letter));
+  }
+  if (/^ja/i.test(targetLanguage)) {
+    // Kana marks it as Japanese; kanji alone could as well be Chinese. ー is a letter of neither script.
+    return (
+      /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text) &&
+      letters.every((letter) => /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}ー々]/u.test(letter))
+    );
+  }
+  return false;
+}
+
+/**
  * A "translation" that is still the source line: the model echoed it (often respacing it a little,
  * so an exact-match check misses it) rather than translating, typically for a line wrapped in 「」
  * or quotation marks. Judged by script, since the target language's own script is not known here -
