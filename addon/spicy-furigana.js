@@ -15,10 +15,11 @@ ${JSON.stringify(_,null,2)}`:p;if(t&&u)return`${t} ${u}${E}`;if(t)return`${t} st
 }
 
 /* The lyrics force their heaviest weight on every element inside them. What is added for readings
-   must keep its line's weight instead: untimed lines and background vocals are lighter. */
-#SpicyLyricsPage .LyricsContainer .LyricsContent .line .SL_LineText,
-#SpicyLyricsPage .LyricsContainer .LyricsContent .line ruby,
-#SpicyLyricsPage .LyricsContainer .LyricsContent .line rt {
+   must keep its line's weight instead: untimed lines and background vocals are lighter. The class
+   names are repeated to outrank that rule, whose :not() list counts twice once built. */
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line .SL_LineText.SL_LineText,
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line ruby.SL_Furigana,
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line ruby.SL_Furigana rt {
   font-weight: inherit !important;
 }
 
