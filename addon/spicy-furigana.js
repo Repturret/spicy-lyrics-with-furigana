@@ -14,6 +14,14 @@ ${JSON.stringify(_,null,2)}`:p;if(t&&u)return`${t} ${u}${E}`;if(t)return`${t} st
   user-select: none;
 }
 
+/* The lyrics force their heaviest weight on every element inside them. What is added for readings
+   must keep its line's weight instead: untimed lines and background vocals are lighter. */
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line .SL_LineText,
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line ruby,
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line rt {
+  font-weight: inherit !important;
+}
+
 /* Clicking a line or word seeks to it, and only when the click lands on that element itself: the
    wrappers added inside them must let it through. The reading takes clicks, to be edited. */
 #SpicyLyricsPage .LyricsContainer .LyricsContent .line ruby,
