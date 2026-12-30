@@ -86,3 +86,17 @@ test("a result's lines are its timed ones when it has them", () => {
   expect(linesOf(candidate(1))).toEqual([{ start: 1000, text: "kimi" }]);
   expect(linesOf(candidate(1, { syncedLyrics: null }))).toEqual([{ start: undefined, text: "kimi" }]);
 });
+
+test("of the word timed, one split throughout comes before one split here and there", () => {
+  const lines = (split: number) =>
+    `lines:\n${[0, 1, 2, 3, 4]
+      .map(
+        (i) =>
+          `- text: ab\n  words:\n${(i < split ? ["a", "b"] : ["ab"]).map((w) => `  - text: ${w}\n    start_ms: 0\n`).join("")}`
+      )
+      .join("")}`;
+  const timed = (id: number, split: number, duration: number) =>
+    candidate(id, { ...japanese, duration, hasWordSync: true, lyricsfile: lines(split) });
+  const list = [timed(1, 0, 200), candidate(2, japanese), timed(3, 1, 201), timed(4, 4, 202)];
+  expect(ids(rank(list, 200_000))).toEqual([4, 3, 1, 2]);
+});

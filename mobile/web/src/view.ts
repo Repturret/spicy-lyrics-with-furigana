@@ -1,7 +1,7 @@
 import { KANA_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
 import type { KanjiRun } from "../../../src/utils/Lyrics/Furigana/types.ts";
 import { readLine, renderReadings } from "../../../src/utils/Lyrics/Furigana/ruby.ts";
-import type { Candidate } from "./find.ts";
+import { type Candidate, linesOf } from "./find.ts";
 import type { Line } from "./lrc.ts";
 
 export function make<T extends keyof HTMLElementTagNameMap>(
@@ -31,7 +31,13 @@ export function renderLines(
 ): HTMLElement[] {
   const japanese = isJapanese(lines);
   const elements = lines.map((line) => {
-    const element = make("div", line.text ? "line" : "line gap", line.text || "♪");
+    const element = make("div", line.text ? "line" : "line gap", line.words ? "" : line.text || "♪");
+    // One element a word, so each can be filled in its turn. The pieces join without spaces of
+    // their own: the line's are inside them.
+    if (line.words) {
+      element.classList.add("worded");
+      element.append(...line.words.map((word) => make("span", "word PartOfWord", word.text)));
+    }
     // Chinese characters take their Japanese shapes, whatever the phone's language is.
     if (japanese) element.lang = "ja";
     element.addEventListener("click", () => onTap(line));
@@ -73,6 +79,7 @@ export const describe = (candidate: Candidate): string =>
   [
     clock(candidate.duration),
     candidate.syncedLyrics ? "싱크" : "싱크 없음",
+    linesOf(candidate).some((line) => line.words) ? "단어" : "",
     KANA_RE.test(candidate.syncedLyrics || candidate.plainLyrics) ? "일본어" : "",
   ]
     .filter(Boolean)

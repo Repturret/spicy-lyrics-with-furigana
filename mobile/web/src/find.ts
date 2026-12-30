@@ -1,5 +1,6 @@
 import { KANA_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
 import { type Line, parsePlain, parseSynced } from "./lrc.ts";
+import { splitShare, withWords } from "./words.ts";
 
 /** Lyrics from LRCLIB for the song that is playing. */
 
@@ -13,6 +14,8 @@ export type Candidate = {
   syncedLyrics: string | null;
   plainLyrics: string | null;
   hasWordSync?: boolean;
+  /** The lyrics with their word timing, when there is any. */
+  lyricsfile?: string | null;
 };
 export type Song = { title: string; artist: string; durationMs: number };
 
@@ -24,6 +27,14 @@ const SAME_LENGTH_SECONDS = 3;
 const apart = (candidate: Candidate, durationMs: number): number =>
   durationMs > 0 ? Math.abs(candidate.duration - durationMs / 1000) : 0;
 
+// 0: split into words throughout. 1: only here and there, or not said. 2: not word timed.
+function wordRank(candidate: Candidate): number {
+  if (!candidate.hasWordSync) return 2;
+  if (!candidate.lyricsfile) return 1;
+  const share = splitShare(candidate.lyricsfile);
+  return share >= 0.6 ? 0 : share > 0 ? 1 : 2;
+}
+
 /** The usable results, best first. */
 export function rank(candidates: Candidate[], durationMs: number): Candidate[] {
   const order = (c: Candidate): number[] => [
@@ -31,7 +42,7 @@ export function rank(candidates: Candidate[], durationMs: number): Candidate[] {
     apart(c, durationMs) <= SAME_LENGTH_SECONDS ? 0 : 1,
     // The original script, not a romanization of it.
     KANA_RE.test(c.syncedLyrics || c.plainLyrics) ? 0 : 1,
-    c.hasWordSync ? 0 : 1,
+    wordRank(c),
     apart(c, durationMs),
   ];
   return candidates
@@ -77,7 +88,10 @@ export async function findLyrics(
   };
 }
 
-export const linesOf = (candidate: Candidate): Line[] =>
-  candidate.syncedLyrics
-    ? parseSynced(candidate.syncedLyrics)
-    : parsePlain(candidate.plainLyrics ?? "");
+export function linesOf(candidate: Candidate): Line[] {
+  if (!candidate.syncedLyrics) return parsePlain(candidate.plainLyrics ?? "");
+  const lines = parseSynced(candidate.syncedLyrics);
+  return candidate.hasWordSync && candidate.lyricsfile
+    ? withWords(lines, candidate.lyricsfile)
+    : lines;
+}

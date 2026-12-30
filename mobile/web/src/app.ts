@@ -12,7 +12,7 @@ import { nearest, songOf } from "./editing.ts";
 import { openEditor, openList } from "./exceptions-screen.ts";
 import { type Candidate, findLyrics, linesOf } from "./find.ts";
 import { currentIndex, scrollTarget } from "./follow.ts";
-import type { Line } from "./lrc.ts";
+import type { Line, Word } from "./lrc.ts";
 import { onLongPress } from "./longpress.ts";
 import { runsFor } from "./reading.ts";
 import {
@@ -38,6 +38,7 @@ import {
   renderLines,
   setReadings,
 } from "./view.ts";
+import { filled, partFilled } from "./words.ts";
 
 const TICK_MS = 100;
 // How long scrolling by hand holds off following the song.
@@ -275,13 +276,35 @@ function tap(line: Line): void {
   bridge().seekTo(Math.max(0, line.start - choice.offsetMs));
 }
 
-function highlight(positionMs: number): void {
+/** Fills the words of the line being sung as far as the song has got. */
+function sing(positionMs: number): void {
+  const line = lines[current];
+  if (!line?.words) return;
+  const words = elements[current].querySelectorAll<HTMLElement>(".word");
+  filled(line.words, line.end, positionMs).forEach((share, i) => fillWord(words[i], line.words[i], share));
+}
+
+function fillWord(element: HTMLElement, word: Word, share: number): void {
+  element.style.setProperty("--fill", `${share}%`);
+  // A reading is painted by itself, so each one is told how far the sweep is through its characters.
+  let from = 0;
+  for (const node of element.childNodes) {
+    const under = node.firstChild?.textContent ?? node.textContent;
+    const rt = (node as Element).querySelector?.("rt");
+    rt?.style.setProperty("--fill", `${partFilled(share, from, under.length, word.text.length)}%`);
+    from += under.length;
+  }
+}
+
+function highlight(positionMs: number, playing: boolean): void {
   const index = currentIndex(lines, positionMs);
   if (index !== current) {
     elements[current]?.classList.remove("now");
     elements[index]?.classList.add("now");
     current = index;
   }
+  // The fill glides to each new value over one tick, so while playing it aims a tick ahead.
+  sing(playing ? positionMs + TICK_MS : positionMs);
   const next = elements[currentIndex(lines, positionMs + LEAD_MS)];
   if (next !== soon) {
     soon?.classList.remove("soon");
@@ -346,7 +369,7 @@ function tick(): void {
     const known = track.uri;
     track = song;
     if (song.uri !== known) redrawReadings?.();
-    highlight(state.positionMs + choice.offsetMs);
+    highlight(state.positionMs + choice.offsetMs, state.playing);
   }
 }
 

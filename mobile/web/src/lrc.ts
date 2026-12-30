@@ -1,5 +1,11 @@
-/** One lyric line; `start` is in milliseconds, and absent in untimed lyrics. */
-export type Line = { start: number | undefined; text: string };
+/** A piece of a line and when it is sung, in milliseconds. */
+export type Word = { text: string; at: number };
+
+/**
+ * One lyric line; `start` is in milliseconds, and absent in untimed lyrics. A line timed word by word
+ * also has its words, whose texts make up the line's, and when the last of them ends.
+ */
+export type Line = { start: number | undefined; text: string; words?: Word[]; end?: number };
 
 const STAMPS = /^(?:\s*\[\d+:\d+(?:\.\d+)?\])+/;
 
