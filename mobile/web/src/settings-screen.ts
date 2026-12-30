@@ -79,7 +79,11 @@ function input(type: string): HTMLInputElement {
 }
 
 /** The settings, as the contents of a sheet. */
-export function settingsScreen(saved: () => void, close: () => void): HTMLElement[] {
+export function settingsScreen(
+  saved: () => void,
+  close: () => void,
+  exceptions: () => void
+): HTMLElement[] {
   const settings = loadSettings();
   const furigana = toggle("후리가나", furiganaOn(), "일본어 가사의 한자 위에 읽기를 붙입니다.");
   const translation = toggle("가사 번역", settings.enabled, "가사 줄 아래에 번역을 붙입니다.");
@@ -163,6 +167,7 @@ export function settingsScreen(saved: () => void, close: () => void): HTMLElemen
     field("번역 언어", target),
     field("번역 엔진", provider),
     ...llmFields,
+    button("읽기 예외 목록", exceptions, "wide"),
     button(
       "번역 캐시 지우기",
       () => {

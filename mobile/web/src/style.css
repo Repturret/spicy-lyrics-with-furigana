@@ -258,7 +258,7 @@ footer svg {
   display: inline;
 }
 
-#sheet {
+.sheet {
   position: fixed;
   inset: 0;
   display: flex;
@@ -268,7 +268,7 @@ footer svg {
   background: var(--ground);
 }
 
-#sheet h2 {
+.sheet h2 {
   font-size: 15px;
 }
 
@@ -403,4 +403,105 @@ textarea,
   color: var(--dim);
   font-size: 13px;
   text-align: center;
+}
+
+/* Held words are for correcting, not for selecting text. */
+#lyrics {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.holding .sheet {
+  pointer-events: none;
+}
+
+.hint {
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.form .hint {
+  margin-bottom: 18px;
+}
+
+.form .wide {
+  display: block;
+  margin: 0 0 12px;
+}
+
+.unavailable {
+  opacity: 0.45;
+}
+
+.warning {
+  color: #ff9a9a;
+  font-size: 13px;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.entry input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--ink);
+}
+
+.entry .word {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 19px;
+  line-height: 1.8;
+}
+
+.entry .word small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.entry.off .word {
+  opacity: 0.45;
+}
+
+.entry .remove {
+  flex: none;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 13px;
+}
+
+.transfer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 12px;
+}
+
+.transfer .wide {
+  margin: 0;
+}
+
+.undo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.undo .wide {
+  flex: none;
 }

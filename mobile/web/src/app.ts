@@ -1,15 +1,20 @@
 import "./shim.ts";
+import { getExceptions, onExceptionsChange } from "../../../addon/src/exceptions.ts";
 import { llmConfig, loadSettings } from "../../../addon/src/settings.ts";
 import { readingsForLines } from "../../../addon/src/translate/readings.ts";
+import { spotOf } from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
 import { KANJI_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
 import type { ReadingPair } from "../../../src/utils/Lyrics/Furigana/pairs.ts";
 import { romanizeLines } from "../../../src/utils/Lyrics/Furigana/romaji.ts";
 import { bridge, type State, type Track } from "./bridge.ts";
 import { type Choice, loadChoice, saveChoice } from "./choice.ts";
+import { nearest, songOf } from "./editing.ts";
+import { openEditor, openList } from "./exceptions-screen.ts";
 import { type Candidate, findLyrics, linesOf } from "./find.ts";
 import { currentIndex, scrollTarget } from "./follow.ts";
 import type { Line } from "./lrc.ts";
-import { loadExceptions, runsFor } from "./reading.ts";
+import { onLongPress } from "./longpress.ts";
+import { runsFor } from "./reading.ts";
 import {
   furiganaOn,
   lineHeightSetting,
@@ -17,6 +22,7 @@ import {
   setTranslation,
   settingsScreen,
 } from "./settings-screen.ts";
+import { closeSheet, closeTopSheet, openSheet } from "./sheet.ts";
 import { timebar } from "./timebar.ts";
 import { loadTokenizer } from "./tokenizer.ts";
 import { translateLines } from "./translating.ts";
@@ -43,7 +49,6 @@ const SETTLE_MS = 800;
 const element = (id: string): HTMLElement => document.getElementById(id);
 const lyrics = element("lyrics");
 const message = element("message");
-const sheet = element("sheet");
 const showTime = timebar(element("timebar"), (ms) => {
   heldUntil = 0;
   bridge().seekTo(ms);
@@ -69,6 +74,8 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 // switched off is not fetched, and what was fetched is only hidden.
 let reading = false;
 let translating = false;
+// Draws the readings again from what is known, once there is something to draw them with.
+let redrawReadings: (() => void) | undefined;
 
 const choiceKey = (song: Track): string => song.uri ?? `${song.title}\n${song.artist}`;
 
@@ -96,6 +103,7 @@ function clearLyrics(): void {
   elements = [];
   current = followedAt = -1;
   reading = translating = false;
+  redrawReadings = undefined;
   lyrics.replaceChildren();
 }
 
@@ -179,28 +187,29 @@ async function annotate(): Promise<void> {
   if (!isJapanese(lines)) return;
   reading = true;
   const mine = drawings;
-  const song = track;
   const kanji = [...new Set(lines.map((line) => line.text).filter((text) => KANJI_RE.test(text)))];
   if (kanji.length === 0) return;
   try {
     const tokenizer = await loadTokenizer();
     if (mine !== drawings) return;
-    const store = loadExceptions(localStorage);
     // What has arrived so far; each source redraws the lines with everything known.
     let romaji = new Map<string, string>();
     const pairs = new Map<string, ReadingPair[]>();
     const draw = () => {
+      const store = getExceptions();
+      const song = songOf(track, store);
       lines.forEach((line, i) => {
         const { text } = line;
         if (!KANJI_RE.test(text)) return;
         const runs = runsFor(
-          text, tokenizer, romaji.get(text), store, song.uri, i, pairs.get(text)
+          text, tokenizer, romaji.get(text), store, song.id, i, pairs.get(text)
         );
         setReadings(elements[i], runs);
       });
       // Readings change the height of the lines, so the current one has to be centred again.
       followedAt = -1;
     };
+    redrawReadings = draw;
     draw();
     romaji = await romanizeLines(kanji);
     if (mine !== drawings) return;
@@ -315,8 +324,11 @@ function tick(): void {
     songKey = key;
     void load(song);
   } else if (lines.length > 0) {
-    // The URI can arrive after the rest of what is known about the song.
+    // The URI can arrive after the rest of what is known about the song, and readings saved for
+    // this song go by it.
+    const known = track.uri;
     track = song;
+    if (song.uri !== known) redrawReadings?.();
     highlight(state.positionMs + choice.offsetMs);
   }
 }
@@ -325,10 +337,10 @@ function shift(ms: number): void {
   choice = { ...choice, offsetMs: choice.offsetMs + ms };
   saveChoice(choiceKey(track), choice, localStorage);
   followedAt = -1;
-  openSheet();
+  openPicker();
 }
 
-function openSheet(): void {
+function openPicker(): void {
   const seconds = (choice.offsetMs / 1000).toFixed(1);
   const sync = make("div", "sync");
   sync.append(
@@ -345,7 +357,7 @@ function openSheet(): void {
         saveChoice(choiceKey(track), choice, localStorage);
         element("source").textContent = "";
         show(candidate);
-        closeSheet();
+        closeSheet("picker");
       },
       candidate.id === shownId ? "result chosen" : "result"
     );
@@ -358,30 +370,16 @@ function openSheet(): void {
   if (candidates.length === 0) list.append(make("p", "", "찾은 가사가 없습니다"));
 
   const id = track.uri ?? "없음";
-  const top = sheet.querySelector(".results")?.scrollTop ?? 0;
-  openSheetWith("picker", [
+  const top = document.querySelector(".results")?.scrollTop ?? 0;
+  openSheet("picker", [
     make("h2", "", "싱크"),
     sync,
     make("h2", "", "다른 가사 고르기"),
     list,
     button(`곡 ID: ${id} (눌러서 복사)`, () => bridge().copy(id), "id"),
-    button("닫기", () => closeSheet(), "wide"),
+    button("닫기", () => closeSheet("picker"), "wide"),
   ]);
   list.scrollTop = top;
-}
-
-function openSheetWith(kind: "picker" | "settings", content: HTMLElement[]): void {
-  sheet.dataset.kind = kind;
-  sheet.replaceChildren(...content);
-  sheet.hidden = false;
-}
-
-/** Closes the sheet, or only one of the given kind. True when something closed. */
-function closeSheet(kind?: "picker" | "settings"): boolean {
-  if (sheet.hidden || (kind && sheet.dataset.kind !== kind)) return false;
-  sheet.hidden = true;
-  sheet.replaceChildren();
-  return true;
 }
 
 function openSettings(): void {
@@ -391,7 +389,39 @@ function openSettings(): void {
     if (shown && lines.length > 0) show(shown);
     else applySwitches();
   };
-  openSheetWith("settings", settingsScreen(redraw, () => closeSheet()));
+  openSheet(
+    "settings",
+    settingsScreen(
+      redraw,
+      () => closeSheet("settings"),
+      () => openList(playingSong())
+    )
+  );
+}
+
+const playingSong = () => (track ? songOf(track, getExceptions()) : undefined);
+
+/** A held press on a line corrects the reading nearest to it. */
+function pressWord(target: Element, x: number, y: number): boolean {
+  const line = target.closest<HTMLElement>(".line");
+  if (!line || !track || !furiganaOn()) return false;
+  const words = [...line.querySelectorAll<HTMLElement>("ruby")];
+  const boxes = words.map((word) => [
+    word.querySelector("rt").getBoundingClientRect(),
+    word.getBoundingClientRect(),
+  ]);
+  const word = words[nearest(boxes, x, y)];
+  if (!word) return false;
+  const at = elements.indexOf(line);
+  openEditor({
+    song: playingSong(),
+    word: {
+      surface: word.dataset.surface,
+      reading: word.dataset.reading,
+      spot: spotOf(lines[at].text, at, Number(word.dataset.start)),
+    },
+  });
+  return true;
 }
 
 function flip(set: (on: boolean) => void, on: boolean): void {
@@ -400,9 +430,12 @@ function flip(set: (on: boolean) => void, on: boolean): void {
 }
 
 // The app's back key closes what is open before it leaves.
-(window as unknown as { onBack: () => boolean }).onBack = () => closeSheet();
+(window as unknown as { onBack: () => boolean }).onBack = () => closeTopSheet();
 
-element("choose").addEventListener("click", () => track && openSheet());
+onLongPress(lyrics, pressWord);
+onExceptionsChange(() => redrawReadings?.());
+
+element("choose").addEventListener("click", () => track && openPicker());
 element("settings").addEventListener("click", openSettings);
 element("furigana").addEventListener("click", () => flip(setFurigana, furiganaOn()));
 element("translation").addEventListener("click", () => flip(setTranslation, loadSettings().enabled));

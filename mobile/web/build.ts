@@ -63,7 +63,6 @@ ${style}</style>
 <button id="translation" class="switch" type="button" aria-pressed="true">번역</button>
 </footer>
 <div id="toast" role="status" hidden></div>
-<div id="sheet" hidden></div>
 <script>
 ${script}</script>
 </body>
