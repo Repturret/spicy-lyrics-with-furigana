@@ -12,6 +12,7 @@ import { type Choice, loadChoice, saveChoice } from "./choice.ts";
 import { nearest, songOf } from "./editing.ts";
 import { openEditor, openList } from "./exceptions-screen.ts";
 import { type Candidate, findLyrics, linesOf } from "./find.ts";
+import { forgetSong, kanjiLines } from "./forget.ts";
 import { currentIndex, scrollTarget } from "./follow.ts";
 import type { Line, Word } from "./lrc.ts";
 import { onLongPress } from "./longpress.ts";
@@ -212,7 +213,7 @@ async function annotate(): Promise<void> {
   if (!isJapanese(lines)) return;
   reading = true;
   const mine = drawings;
-  const kanji = [...new Set(lines.map((line) => line.text).filter((text) => KANJI_RE.test(text)))];
+  const kanji = kanjiLines(lines.map((line) => line.text));
   if (kanji.length === 0) return;
   try {
     const tokenizer = await loadTokenizer();
@@ -448,12 +449,21 @@ function openSettings(): void {
     if (shown && lines.length > 0) show(shown);
     else applySwitches();
   };
+  // Forgotten, the song is drawn again, which asks for what is gone.
+  const forget = () => {
+    forgetSong(
+      lines.map((line) => line.text),
+      loadSettings()
+    );
+    redraw();
+  };
   openSheet(
     "settings",
     settingsScreen(
       redraw,
       () => closeSheet("settings"),
-      () => openList(playingSong())
+      () => openList(playingSong()),
+      lines.length > 0 ? forget : undefined
     )
   );
 }

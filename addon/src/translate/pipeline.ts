@@ -57,6 +57,27 @@ export function clearTranslationCache(): void {
   Spicetify.LocalStorage.set(CACHE_KEY, "{}");
 }
 
+export function forgetCached(keys: string[]): void {
+  const cache = readCache();
+  keys.forEach((key) => delete cache[key]);
+  Spicetify.LocalStorage.set(CACHE_KEY, JSON.stringify(cache));
+}
+
+/** What a translation of these lines is stored under: everything that shapes the answer. */
+export function translationKey(lines: string[], settings: TranslationSettings): string {
+  const config = llmConfig(settings);
+  return hash(
+    JSON.stringify([
+      config?.provider ?? "google",
+      config?.model,
+      settings.target,
+      config && settings.revision,
+      config && settings.prompt,
+      lines,
+    ])
+  );
+}
+
 /** The model's answer per line; lines it skipped are asked for once more. */
 async function ask(
   config: LlmConfig,
@@ -157,16 +178,7 @@ export async function translateSong(
     show(index, translation);
   };
 
-  const key = hash(
-    JSON.stringify([
-      config?.provider ?? "google",
-      config?.model,
-      settings.target,
-      config && settings.revision,
-      config && settings.prompt,
-      lines,
-    ])
-  );
+  const key = translationKey(lines, settings);
   const cached = readCache()[key];
   const defective = (translation: string | null, i: number) =>
     !!translation && hasTranslationDefect(lines[i], translation, settings.target);

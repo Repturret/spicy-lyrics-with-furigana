@@ -100,7 +100,9 @@ function input(type: string): HTMLInputElement {
 export function settingsScreen(
   saved: () => void,
   close: () => void,
-  exceptions: () => void
+  exceptions: () => void,
+  /** Drops what is stored for the song on screen; absent when there is none. */
+  forgetSong?: () => void
 ): HTMLElement[] {
   const settings = loadSettings();
   const furigana = toggle("후리가나", furiganaOn(), "일본어 가사의 한자 위에 읽기를 붙입니다.");
@@ -216,6 +218,18 @@ export function settingsScreen(
     field("번역 엔진", provider),
     ...llmFields,
     button("읽기 예외 목록", exceptions, "wide"),
+    ...(forgetSong
+      ? [
+          button(
+            "지금 곡 캐시만 지우기",
+            () => {
+              forgetSong();
+              status.textContent = "이 곡에 저장해 둔 번역과 AI 읽기를 지웠습니다.";
+            },
+            "wide"
+          ),
+        ]
+      : []),
     button(
       "번역 캐시 지우기",
       () => {

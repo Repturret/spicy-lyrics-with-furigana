@@ -43,11 +43,14 @@ export function parseReadings(raw: string, expected: number): ReadingPair[][] | 
   });
 }
 
+export const readingsKey = (config: LlmConfig, lines: string[]): string =>
+  hash(JSON.stringify(["readings", config.provider, config.model, lines]));
+
 export async function readingsForLines(
   config: LlmConfig,
   lines: string[]
 ): Promise<ReadingPair[][]> {
-  const key = hash(JSON.stringify(["readings", config.provider, config.model, lines]));
+  const key = readingsKey(config, lines);
   const cached = readCache()[key];
   if (cached?.lines.length === lines.length) {
     return cached.lines.map((line) => JSON.parse(line ?? "[]"));
