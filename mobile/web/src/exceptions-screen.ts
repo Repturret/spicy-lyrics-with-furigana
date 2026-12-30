@@ -133,13 +133,14 @@ export function openEditor({ song: playing, word, entry }: Editing, changed = ()
     forPart.wrap,
     status
   );
+  const extras = make("div", "extras");
   if (existing) {
     const label = existing.spot
       ? "이 부분 예외 삭제"
       : existing.songId
         ? "이 곡 예외 삭제"
         : "저장한 예외 삭제";
-    form.append(
+    extras.append(
       button(
         label,
         () => {
@@ -152,7 +153,7 @@ export function openEditor({ song: playing, word, entry }: Editing, changed = ()
     );
   }
   if (word) {
-    form.append(
+    extras.append(
       button(
         "예외 목록",
         () => {
@@ -163,10 +164,19 @@ export function openEditor({ song: playing, word, entry }: Editing, changed = ()
       )
     );
   }
+  form.append(extras);
   const actions = make("div", "actions");
   actions.append(button("취소", close, "wide"), button("저장", save, "wide primary"));
   const title = word ? `읽기 수정: ${word.surface}` : entry ? "예외 수정" : "예외 추가";
-  openSheet("editor", [make("h2", "", title), form, actions]);
+
+  const card = make("div", "card");
+  card.setAttribute("role", "dialog");
+  card.append(make("h2", "", title), form, actions);
+  const backdrop = make("div", "backdrop");
+  backdrop.append(card);
+  // A tap outside the popup is a cancel.
+  backdrop.addEventListener("click", (event) => event.target === backdrop && close());
+  openSheet("editor", [backdrop]);
 }
 
 export function openList(song: Song | undefined): void {

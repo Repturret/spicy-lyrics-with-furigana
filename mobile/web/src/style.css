@@ -82,9 +82,19 @@ main {
 #lyrics {
   overflow-y: auto;
   position: relative;
-  /* The first line starts at the top; the room below lets the last one reach its place. */
-  padding: 8px 20px 80vh;
+  /* The first line starts at the top. */
+  padding: 8px 20px 0;
   scrollbar-width: none;
+}
+
+/*
+ * Room below for the last line to reach its place. Part of what scrolls, not padding: padding taller
+ * than the box would stretch the box down behind the time bar.
+ */
+#lyrics::after {
+  content: "";
+  display: block;
+  height: 80vh;
 }
 
 .line {
@@ -504,4 +514,64 @@ textarea,
 
 .undo .wide {
   flex: none;
+}
+
+/* The editor of one reading is a popup over what it was opened from. */
+.sheet[data-kind="editor"] {
+  padding: 0;
+  background: rgb(0 0 0 / 0.6);
+}
+
+/* High on the screen, so the keyboard does not cover it. */
+.backdrop {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  padding: 8vh 18px 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  min-height: 0;
+  padding: 18px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 18px;
+  background: #18181f;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+}
+
+.card .form {
+  flex: 0 1 auto;
+  padding-bottom: 0;
+}
+
+.card .field,
+.card .toggle,
+.card .form .hint {
+  margin-bottom: 12px;
+}
+
+.card .field input {
+  padding: 10px 12px;
+}
+
+.card .wide {
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+.extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card .form .extras .wide {
+  margin: 0;
 }
