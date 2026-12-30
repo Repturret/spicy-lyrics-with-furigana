@@ -7,7 +7,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 
-private const val SPOTIFY = "com.spotify.music"
+internal const val SPOTIFY = "com.spotify.music"
 
 /** Spotify's media session on this device: what it plays, where it is, and its controls. */
 class SpotifySession(context: Context, private val onChange: () -> Unit) {
@@ -89,9 +89,11 @@ class SpotifySession(context: Context, private val onChange: () -> Unit) {
             )
         }
 
-    fun playPause() {
-        val controls = controller?.transportControls ?: return
+    /** False when there is no session to ask. */
+    fun playPause(): Boolean {
+        val controls = controller?.transportControls ?: return false
         if (playback()?.playing == true) controls.pause() else controls.play()
+        return true
     }
 
     fun next() {

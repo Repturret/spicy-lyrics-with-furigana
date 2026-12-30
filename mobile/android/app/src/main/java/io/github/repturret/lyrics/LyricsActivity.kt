@@ -18,6 +18,8 @@ import android.widget.FrameLayout
 import io.github.repturret.lyrics.playback.SpotifySession
 import io.github.repturret.lyrics.web.AppPage
 import io.github.repturret.lyrics.web.Bridge
+import io.github.repturret.lyrics.web.applyShowWhenLocked
+import io.github.repturret.lyrics.web.showsWhenLocked
 import java.io.ByteArrayInputStream
 import kotlin.concurrent.thread
 
@@ -41,6 +43,7 @@ class LyricsActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyShowWhenLocked(this, showsWhenLocked(this))
         session = SpotifySession(this) {}
         bridge = Bridge(this, session)
 
@@ -150,6 +153,7 @@ class LyricsActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        bridge.release()
         web.destroy()
         super.onDestroy()
     }

@@ -575,3 +575,9 @@ textarea,
 .card .form .extras .wide {
   margin: 0;
 }
+
+/* Over the lock screen nothing that holds a key or changes what is saved can be reached. */
+body.locked #settings,
+body.locked .sheet:not([data-kind="picker"]) {
+  display: none;
+}

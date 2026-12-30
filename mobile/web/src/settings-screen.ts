@@ -6,6 +6,7 @@ import {
   saveSettings,
 } from "../../../addon/src/settings.ts";
 import { clearTranslationCache } from "../../../addon/src/translate/pipeline.ts";
+import { bridge } from "./bridge.ts";
 import { HEIGHT, heightFrom } from "./follow.ts";
 import { button, make } from "./view.ts";
 
@@ -15,6 +16,13 @@ const HEIGHT_KEY = "lyrics:lineHeight";
 export const lineHeightSetting = (): number => heightFrom(localStorage.getItem(HEIGHT_KEY));
 
 export const furiganaOn = (): boolean => localStorage.getItem(FURIGANA_KEY) !== "off";
+
+const LOCK_KEY = "lyrics:overLock";
+
+export const overLockOn = (): boolean => localStorage.getItem(LOCK_KEY) !== "off";
+
+/** An app from before this cannot come up over the lock screen or start Spotify. */
+export const isCurrentApp = (): boolean => typeof bridge().showWhenLocked === "function";
 
 export const setFurigana = (on: boolean): void =>
   localStorage.setItem(FURIGANA_KEY, on ? "on" : "off");
@@ -97,6 +105,11 @@ export function settingsScreen(
     settings.aiReadings,
     "일본어 곡마다 요청이 하나 늘어납니다. 노래에서 부르는 읽기로 바꿉니다. 고정 읽기 규칙이 우선합니다."
   );
+  const overLock = toggle(
+    "잠금 화면에서도 보기",
+    overLockOn(),
+    "앱을 켠 채 화면을 껐다 켜면 잠금 해제 없이 가사가 보입니다. 잠금 상태에서는 설정과 읽기 수정을 쓸 수 없습니다."
+  );
   const height = input("range");
   height.min = String(HEIGHT.min);
   height.max = String(HEIGHT.max);
@@ -146,6 +159,8 @@ export function settingsScreen(
     keep();
     setFurigana(furigana.box.checked);
     localStorage.setItem(HEIGHT_KEY, height.value);
+    localStorage.setItem(LOCK_KEY, overLock.box.checked ? "on" : "off");
+    bridge().showWhenLocked?.(overLock.box.checked);
     saveSettings({
       ...settings,
       enabled: translation.box.checked,
@@ -162,6 +177,7 @@ export function settingsScreen(
   const form = make("div", "form");
   form.append(
     heightField,
+    ...(isCurrentApp() ? [overLock.wrap] : []),
     furigana.wrap,
     translation.wrap,
     field("번역 언어", target),

@@ -7,6 +7,8 @@ export interface Bridge {
   seekTo(ms: number): void;
   openAccessSettings(): void;
   copy(text: string): void;
+  /** Whether the screen comes up over the lock screen. An older app cannot. */
+  showWhenLocked?(on: boolean): void;
 }
 
 export type Track = {
@@ -23,6 +25,8 @@ export type State = {
   track: Track | null;
   positionMs: number;
   playing: boolean;
+  /** Whether the phone is showing its lock screen. An older app does not say. */
+  locked?: boolean;
 };
 
 export const bridge = (): Bridge => (window as unknown as { Android: Bridge }).Android;

@@ -36,14 +36,31 @@ jobs:
           bun run build
           # The committed page is what installed apps download: it has to be this one.
           git diff --exit-code app.html
+      # Only a build signed with the registered key is published: it installs over the one before,
+      # where any other would have to replace it and lose what the app has saved.
       - name: Test and build the app
+        id: app
         working-directory: mobile/android
-        run: ./gradlew --console=plain testDebugUnitTest assembleDebug
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            ./gradlew --console=plain testDebugUnitTest assembleDebug
+            echo "::warning::No signing key is registered (see mobile/README.md): built, not released."
+            exit 0
+          fi
+          export SIGNING_KEYSTORE="$RUNNER_TEMP/signing.p12"
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$SIGNING_KEYSTORE"
+          ./gradlew --console=plain testDebugUnitTest assembleRelease
+          rm "$SIGNING_KEYSTORE"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/lyrics.apk"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
       - name: Release the APK
+        if: steps.app.outputs.signed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk lyrics.apk
           gh release create "app-${{ github.run_number }}" lyrics.apk \
             --prerelease --target "$GITHUB_SHA" \
             --title "후리가나 가사 ${{ github.run_number }}" \

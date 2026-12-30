@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -19,7 +21,26 @@ val webAssets = tasks.register<Sync>("webAssets") {
 }
 tasks.named("preBuild") { dependsOn(webAssets) }
 
+// A key that stays the same, so a new build installs over the old one. It is not in the repository:
+// the build that publishes the app is handed it.
+val signingFile = System.getenv("SIGNING_KEYSTORE")
+val signingPassword = System.getenv("SIGNING_PASSWORD").orEmpty()
+
 android {
+    if (signingFile != null) {
+        val store = KeyStore.getInstance("PKCS12")
+        file(signingFile).inputStream().use { store.load(it, signingPassword.toCharArray()) }
+        val fixed =
+            signingConfigs.create("fixed") {
+                storeFile = file(signingFile)
+                storeType = "pkcs12"
+                storePassword = signingPassword
+                keyPassword = signingPassword
+                // Whatever the tool that made the key called it.
+                keyAlias = store.aliases().asSequence().first { store.isKeyEntry(it) }
+            }
+        buildTypes.getByName("release").signingConfig = fixed
+    }
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("webAssets"))
     namespace = "io.github.repturret.lyrics"
     compileSdk = 36
@@ -29,8 +50,9 @@ android {
         applicationId = "io.github.repturret.lyrics"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        // An update has to be at least the version it replaces.
+        versionCode = 10 + (System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0)
+        versionName = "0.3"
     }
 
     compileOptions {

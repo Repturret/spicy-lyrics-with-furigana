@@ -35,4 +35,16 @@ class BridgeTest {
         assertTrue(state.has("track"))
         assertEquals(0L, state.getLong("positionMs"))
     }
+
+    @Test fun saysWhetherThePhoneIsLocked() {
+        assertFalse(JSONObject(stateJson(true, null, null, 0)).getBoolean("locked"))
+        assertTrue(JSONObject(stateJson(true, null, null, 0, locked = true)).getBoolean("locked"))
+    }
+
+    // Over the lock screen a screen kept on while nothing plays would only drain the battery.
+    @Test fun keepsTheScreenOnOverTheLockScreenOnlyWhilePlaying() {
+        assertTrue(keepScreenOn(locked = false, playing = false))
+        assertTrue(keepScreenOn(locked = true, playing = true))
+        assertFalse(keepScreenOn(locked = true, playing = false))
+    }
 }

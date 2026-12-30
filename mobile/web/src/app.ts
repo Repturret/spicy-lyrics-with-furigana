@@ -17,7 +17,9 @@ import { onLongPress } from "./longpress.ts";
 import { runsFor } from "./reading.ts";
 import {
   furiganaOn,
+  isCurrentApp,
   lineHeightSetting,
+  overLockOn,
   setFurigana,
   setTranslation,
   settingsScreen,
@@ -76,6 +78,9 @@ let reading = false;
 let translating = false;
 // Draws the readings again from what is known, once there is something to draw them with.
 let redrawReadings: (() => void) | undefined;
+// As the last tick found them.
+let allowed = false;
+let locked = false;
 
 const choiceKey = (song: Track): string => song.uri ?? `${song.title}\n${song.artist}`;
 
@@ -303,6 +308,10 @@ function place(line: HTMLElement | undefined): void {
 function tick(): void {
   const state: State = JSON.parse(bridge().state());
   element("play").classList.toggle("playing", state.playing);
+  allowed = state.access;
+  locked = !!state.locked;
+  // Over the lock screen there is the song to see and control, and nothing to change.
+  document.body.classList.toggle("locked", locked);
   showTime(state.positionMs, state.access ? (state.track?.durationMs ?? 0) : 0);
   if (!state.access) {
     return rest(
@@ -315,7 +324,13 @@ function tick(): void {
   const song = state.track;
   if (!song?.title) {
     silentSince ||= Date.now();
-    if (Date.now() - silentSince >= SILENCE_MS) rest("Spotify에서 곡을 재생해 주세요");
+    if (Date.now() - silentSince >= SILENCE_MS) {
+      rest(
+        isCurrentApp()
+          ? "Spotify에서 곡을 재생하거나, 아래 재생 버튼을 눌러 이어 들으세요"
+          : "Spotify에서 곡을 재생해 주세요"
+      );
+    }
     return;
   }
   silentSince = 0;
@@ -404,7 +419,7 @@ const playingSong = () => (track ? songOf(track, getExceptions()) : undefined);
 /** A held press on a line corrects the reading nearest to it. */
 function pressWord(target: Element, x: number, y: number): boolean {
   const line = target.closest<HTMLElement>(".line");
-  if (!line || !track || !furiganaOn()) return false;
+  if (!line || !track || locked || !furiganaOn()) return false;
   const words = [...line.querySelectorAll<HTMLElement>("ruby")];
   const boxes = words.map((word) => [
     word.querySelector("rt").getBoundingClientRect(),
@@ -440,7 +455,11 @@ element("settings").addEventListener("click", openSettings);
 element("furigana").addEventListener("click", () => flip(setFurigana, furiganaOn()));
 element("translation").addEventListener("click", () => flip(setTranslation, loadSettings().enabled));
 element("previous").addEventListener("click", () => bridge().previous());
-element("play").addEventListener("click", () => bridge().playPause());
+element("play").addEventListener("click", () => {
+  bridge().playPause();
+  // Starting Spotify takes a moment, with nothing else to show for it.
+  if (!track && allowed && isCurrentApp()) toast("Spotify를 재생하는 중…");
+});
 element("next").addEventListener("click", () => bridge().next());
 for (const event of ["touchstart", "touchmove", "wheel"]) {
   lyrics.addEventListener(
@@ -454,6 +473,7 @@ for (const event of ["touchstart", "touchmove", "wheel"]) {
   );
 }
 
+bridge().showWhenLocked?.(overLockOn());
 applySwitches();
 setInterval(tick, TICK_MS);
 tick();
