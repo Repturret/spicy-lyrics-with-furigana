@@ -1,5 +1,6 @@
 // The extension has moved to https://github.com/Repturret/lyrics-furigana. Loaders installed with this
 // address run this file, which fetches it from there and keeps the last one that ran for when it cannot.
+// It follows main, not release: these installs try changes before they are released.
 (async () => {
   const SOURCE =
     "https://raw.githubusercontent.com/Repturret/lyrics-furigana/main/lyrics-furigana.js";
