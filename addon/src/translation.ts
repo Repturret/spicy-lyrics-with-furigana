@@ -47,6 +47,16 @@ export const TRANSLATION_CSS = `
 #SpicyLyricsPage .LyricsContainer .LyricsContent .line:is(.OppositeAligned, .rtl) .${ROW_CLASS} {
   text-align: right;
 }
+/* Romanization that is switched off stays in its line, see-through and overflowing below it. The
+   line fills every glyph inside its box, and a translation row makes the box reach that far, so the
+   hidden row has to be taken out of painting altogether. */
+#SpicyLyricsPage.SpicyRenderer:not(.RomanizedRowsShown) .LyricsContainer .LyricsContent .line .RomanizedRow.RomanizedRow {
+  visibility: hidden;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.12s ease-out,
+    visibility 0s linear 0.12s;
+}
 `;
 
 /** One rendering of one song. */
