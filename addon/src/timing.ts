@@ -10,7 +10,7 @@ import { cachedSong, keyOf, type SongLine } from "./song.ts";
 
 export const SOON_CLASS = "SL_Soon";
 
-const LEAD_MS = 500;
+const LEAD_MS = 250;
 // The mark outlasts the start a little, so it is still there when the line is marked as sung.
 const HOLD_MS = 300;
 const TICK_MS = 100;
