@@ -12,7 +12,13 @@ import {
   withoutEntry,
 } from "../../src/utils/Lyrics/Furigana/exceptions.ts";
 import { button, checkbox, INPUT, input, make, openDialog, row } from "./dialog.ts";
-import { getExceptions, updateExceptions } from "./exceptions.ts";
+import {
+  deleteException,
+  getExceptions,
+  lastDeleted,
+  undoDelete,
+  updateExceptions,
+} from "./exceptions.ts";
 import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { positionOfLine, songOfLine } from "./furigana.ts";
 import { playingSong } from "./song.ts";
@@ -144,7 +150,7 @@ function openEditor(
       existing.spot ? "이 부분 예외 삭제" : existing.songId ? "이 곡 예외 삭제" : "저장한 예외 삭제"
     );
     remove.addEventListener("click", () => {
-      updateExceptions((store) => withoutEntry(store, existing.id));
+      deleteException(existing.id);
       close();
     });
     actions.append(remove);
@@ -183,7 +189,22 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
     scope.set({ song, hasSpot: false, onlySong: false, onlyPart: false });
   };
 
+  const undo = button(document, "실행 취소");
+  const gone = make(document, "span", "opacity:.85");
+  const undoRow = row(document, undo, gone);
+  undo.addEventListener("click", () => {
+    status.textContent = undoDelete()
+      ? "되돌렸습니다."
+      : "같은 항목이 새로 저장돼 있어 되돌리지 않았습니다.";
+    render();
+  });
+
   const render = () => {
+    const last = lastDeleted();
+    undoRow.style.display = last ? "flex" : "none";
+    if (last) {
+      gone.textContent = `삭제함: ${last.match.slice(last.start, last.end)} → ${last.reading}`;
+    }
     const query = search.value.trim().toLowerCase();
     const entries = getExceptions().reading.filter(
       (entry) =>
@@ -237,7 +258,8 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
         });
         const remove = button(document, "삭제");
         remove.addEventListener("click", () => {
-          updateExceptions((store) => withoutEntry(store, entry.id));
+          deleteException(entry.id);
+          status.textContent = "";
           render();
         });
         const line = row(document, toggle, word, remove);
@@ -330,6 +352,7 @@ export function renderExceptions(document: Document, panel: HTMLElement): void {
   panel.append(
     search,
     list,
+    undoRow,
     row(document, context, target, reading, addButton),
     ...scope.elements,
     make(document, "small", "opacity:.7", HINT),
