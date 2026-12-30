@@ -29,6 +29,10 @@ export function onDocument(setup: (document: Document) => void): void {
   setups.push(setup);
 }
 
+export function forEachDocument(action: (document: Document) => void): void {
+  documents.forEach(action);
+}
+
 /** Runs the handlers over every line on screen again. */
 export function rescan(): void {
   documents.forEach((document) => scan(document.body));
