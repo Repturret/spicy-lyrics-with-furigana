@@ -58,6 +58,61 @@ describe("cross-check with a romanization", () => {
     ]);
   });
 
+  // A romanization runs the kanji on both sides of a space together, and sharing that out by the
+  // number of kanji can hand one word's first or last kana to its neighbour.
+  test("cuts a chain of kanji words where the dictionary knows one of them", () => {
+    const text = "起爆　障壁崩壊";
+    const dictionary = [
+      { start: 0, end: 2, reading: "きばく" },
+      { start: 3, end: 5, reading: "しょうへき" },
+      { start: 5, end: 7, reading: "ほうかい" },
+    ];
+    const romanized = alignKanjiRuns(text, "きばくしょうへきほうかい");
+    expect(show(text, mergeRuns(text, romanized, dictionary))).toEqual([
+      "起爆:きばく",
+      "障壁:しょうへき",
+      "崩壊:ほうかい",
+    ]);
+  });
+
+  test("keeps the romanization's reading of the word the dictionary gets wrong", () => {
+    const text = "起爆　解放万歳";
+    const dictionary = [
+      { start: 0, end: 2, reading: "きばく" },
+      { start: 3, end: 5, reading: "かいほう" },
+      { start: 5, end: 6, reading: "まん" },
+      { start: 6, end: 7, reading: "さい" },
+    ];
+    const romanized = alignKanjiRuns(text, "きばくかいほうばんざい");
+    expect(show(text, mergeRuns(text, romanized, dictionary))).toEqual([
+      "起爆:きばく",
+      "解放万歳:かいほうばんざい",
+    ]);
+  });
+
+  test("cuts from the far end of a chain too", () => {
+    const text = "解放万歳　起爆";
+    const dictionary = [{ start: 5, end: 7, reading: "きばく" }];
+    const romanized = alignKanjiRuns(text, "かいほうばんざいきばく");
+    expect(show(text, mergeRuns(text, romanized, dictionary))).toEqual([
+      "解放万歳:かいほうばんざい",
+      "起爆:きばく",
+    ]);
+  });
+
+  test("takes the dictionary's readings when neither end of a chain agrees", () => {
+    const text = "起爆　崩壊";
+    const dictionary = [
+      { start: 0, end: 2, reading: "よみ" },
+      { start: 3, end: 5, reading: "ほうかい" },
+    ];
+    const romanized = alignKanjiRuns(text, "きばくほうかい");
+    expect(show(text, mergeRuns(text, romanized, dictionary))).toEqual([
+      "起爆:よみ",
+      "崩壊:ほうかい",
+    ]);
+  });
+
   test("ignores Latin words the line already had", () => {
     const tokens = [{ surface_form: "I feel " }, { surface_form: "上々" }];
     expect(show("I feel 上々", lineReadings("I feel 上々", tokens, "I feel jōjō"))).toEqual([

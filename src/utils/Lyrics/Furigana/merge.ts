@@ -1,4 +1,4 @@
-import { isKanjiish, KANA_RE, LATIN_RE } from "./kana.ts";
+import { isKanjiish, KANA_RE, KANJI_RE, LATIN_RE } from "./kana.ts";
 import type { KanjiRun } from "./types.ts";
 
 /**
@@ -36,15 +36,81 @@ function foldLongO(reading: string): string {
   return reading.replace(/([おこそとのほもよろごぞどぼぽを])う/g, "$1お");
 }
 
-function dictionaryWords(run: KanjiRun, kuromojiRuns: KanjiRun[]): KanjiRun[] | null {
+const sameReading = (a: string, b: string): boolean => foldLongO(a) === foldLongO(b);
+
+// The dictionary's words that cover a run exactly, end to end; none when they do not.
+function wordsCovering(run: KanjiRun, kuromojiRuns: KanjiRun[]): KanjiRun[] {
   const inside = kuromojiRuns.filter((k) => k.start >= run.start && k.end <= run.end);
-  const tiles =
-    inside.length > 1 &&
+  const covers =
+    inside.length > 0 &&
     inside[0].start === run.start &&
     inside[inside.length - 1].end === run.end &&
     inside.every((word, i) => i === 0 || word.start === inside[i - 1].end);
-  const reading = inside.map((word) => word.reading).join("");
-  return tiles && foldLongO(reading) === foldLongO(run.reading) ? inside : null;
+  return covers ? inside : [];
+}
+
+const readingOf = (words: KanjiRun[]): string => words.map((word) => word.reading).join("");
+
+function dictionaryWords(run: KanjiRun, kuromojiRuns: KanjiRun[]): KanjiRun[] | null {
+  const words = wordsCovering(run, kuromojiRuns);
+  return words.length > 1 && sameReading(readingOf(words), run.reading) ? words : null;
+}
+
+// Only punctuation or spaces between them: what alignKanjiRuns shares one reading out over.
+function chained(surface: string, a: KanjiRun, b: KanjiRun): boolean {
+  const gap = surface.slice(a.end, b.start);
+  return !KANJI_RE.test(gap) && !KANA_RE.test(gap) && !/[0-9０-９]/.test(gap);
+}
+
+const kanjiCount = (run: KanjiRun): number => run.end - run.start;
+
+/**
+ * Where the dictionary's reading of the first or last word of a chain is found at that end of the
+ * chain's reading, the word ends there, whatever a split by kanji count made of it.
+ */
+function cutChain(chain: KanjiRun[], kuromojiRuns: KanjiRun[]): KanjiRun[] {
+  const out = [...chain];
+  const full = readingOf(chain);
+  let [first, last, from, to] = [0, chain.length - 1, 0, full.length];
+  while (first < last) {
+    const known = readingOf(wordsCovering(chain[first], kuromojiRuns));
+    if (!known || from + known.length >= to) break;
+    if (!sameReading(full.slice(from, from + known.length), known)) break;
+    out[first] = { ...chain[first], reading: full.slice(from, from + known.length) };
+    from += known.length;
+    first++;
+  }
+  while (first < last) {
+    const known = readingOf(wordsCovering(chain[last], kuromojiRuns));
+    if (!known || to - known.length <= from) break;
+    if (!sameReading(full.slice(to - known.length, to), known)) break;
+    out[last] = { ...chain[last], reading: full.slice(to - known.length, to) };
+    to -= known.length;
+    last--;
+  }
+  if (first === 0 && last === chain.length - 1) return chain;
+
+  // What is left between is the other words'.
+  const rest = full.slice(from, to);
+  let kanji = chain.slice(first, last + 1).reduce((sum, run) => sum + kanjiCount(run), 0);
+  let at = 0;
+  for (let i = first; i <= last; i++) {
+    const take = Math.round(((rest.length - at) * kanjiCount(chain[i])) / kanji);
+    out[i] = { ...chain[i], reading: rest.slice(at, at + take) };
+    at += take;
+    kanji -= kanjiCount(chain[i]);
+  }
+  return out;
+}
+
+function cutChains(surface: string, runs: KanjiRun[], kuromojiRuns: KanjiRun[]): KanjiRun[] {
+  const chains: KanjiRun[][] = [];
+  for (const run of runs) {
+    const chain = chains[chains.length - 1];
+    if (chain && chained(surface, chain[chain.length - 1], run)) chain.push(run);
+    else chains.push([run]);
+  }
+  return chains.flatMap((chain) => (chain.length > 1 ? cutChain(chain, kuromojiRuns) : chain));
 }
 
 export function mergeRuns(
@@ -55,7 +121,7 @@ export function mergeRuns(
   const out: KanjiRun[] = [];
   const usedK = new Set<KanjiRun>();
 
-  for (const r of romajiRuns) {
+  for (const r of cutChains(surface, romajiRuns, kuromojiRuns)) {
     const exact = kuromojiRuns.find((k) => k.start === r.start && k.end === r.end);
     if (exact) {
       usedK.add(exact);
