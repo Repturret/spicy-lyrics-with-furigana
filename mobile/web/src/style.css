@@ -69,6 +69,14 @@ header {
   padding: 14px 20px 8px;
 }
 
+#cover {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 header > div {
   flex: 1;
   min-width: 0;
@@ -83,6 +91,14 @@ header > div {
 #source {
   color: var(--dim);
   font-size: 13px;
+}
+
+/* One line each, so a long name does not push the lyrics down. */
+#title,
+#artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #choose,

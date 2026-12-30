@@ -52,7 +52,7 @@ android {
         targetSdk = 36
         // An update has to be at least the version it replaces.
         versionCode = 10 + (System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 0)
-        versionName = "0.4"
+        versionName = "0.5"
     }
 
     compileOptions {

@@ -59,6 +59,8 @@ const playButton = element("play");
 // Play and pause change at the press; the player is heard again once it has caught up.
 const playAsked = asked();
 const showPlaying = (playing: boolean) => playButton.classList.toggle("playing", playing);
+const cover = element("cover") as HTMLImageElement;
+let coverShown = 0;
 const showTime = timebar(element("timebar"), (ms) => {
   heldUntil = 0;
   bridge().seekTo(ms);
@@ -120,6 +122,15 @@ function clearLyrics(): void {
   lyrics.replaceChildren();
 }
 
+/** The art beside the title, asked for only when it changes. */
+function showCover(stamp: number): void {
+  if (stamp === coverShown) return;
+  coverShown = stamp;
+  const address = stamp ? (bridge().cover?.() ?? "") : "";
+  if (address) cover.src = address;
+  cover.hidden = !address;
+}
+
 function header(title: string, artist: string): void {
   element("title").textContent = title;
   element("artist").textContent = artist;
@@ -136,6 +147,7 @@ function rest(text: string, action?: { label: string; run: () => void }): void {
   clearLyrics();
   closeSheet("picker");
   header("", "");
+  showCover(0);
   element("choose").hidden = true;
   say(text, action);
 }
@@ -365,6 +377,7 @@ function tick(): void {
     return;
   }
   silentSince = 0;
+  showCover(state.cover ?? 0);
   const key = `${song.title}\n${song.artist}\n${Math.round(song.durationMs / 1000)}`;
   if (key !== songKey) {
     songKey = key;

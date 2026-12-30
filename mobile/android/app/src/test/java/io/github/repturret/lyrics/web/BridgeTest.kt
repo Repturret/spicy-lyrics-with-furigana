@@ -52,4 +52,9 @@ class BridgeTest {
         assertFalse(JSONObject(stateJson(true, null, null, 0)).getBoolean("overlay"))
         assertTrue(JSONObject(stateJson(true, null, null, 0, overlay = true)).getBoolean("overlay"))
     }
+
+    @Test fun saysWhichCoverThereIs() {
+        assertEquals(0, JSONObject(stateJson(true, null, null, 0)).getInt("cover"))
+        assertEquals(42, JSONObject(stateJson(true, null, null, 0, cover = 42)).getInt("cover"))
+    }
 }

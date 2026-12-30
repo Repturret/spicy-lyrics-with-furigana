@@ -44,6 +44,7 @@ ${style}</style>
 </head>
 <body>
 <header>
+<img id="cover" alt="" hidden>
 <div><p id="title"></p><p id="artist"></p><p id="source"></p></div>
 <button id="choose" type="button" hidden>가사 선택</button>
 <button id="settings" type="button">설정</button>

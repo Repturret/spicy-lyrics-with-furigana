@@ -13,6 +13,8 @@ export interface Bridge {
   openOverlaySettings?(): void;
   /** Colours the system's bars around the page to match it. */
   setLightTheme?(light: boolean): void;
+  /** The art of what is playing, as an address an image can show; "" for none. */
+  cover?(): string;
 }
 
 export type Track = {
@@ -33,6 +35,8 @@ export type State = {
   locked?: boolean;
   /** Whether the app may bring itself back over the lock screen. */
   overlay?: boolean;
+  /** Changes when the art does; 0 for none. An older app does not say. */
+  cover?: number;
 };
 
 export const bridge = (): Bridge => (window as unknown as { Android: Bridge }).Android;

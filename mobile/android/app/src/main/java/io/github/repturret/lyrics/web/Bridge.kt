@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
@@ -13,6 +14,7 @@ import io.github.repturret.lyrics.playback.Playback
 import io.github.repturret.lyrics.playback.Resumer
 import io.github.repturret.lyrics.playback.SpotifySession
 import io.github.repturret.lyrics.playback.Track
+import io.github.repturret.lyrics.playback.coverStamp
 import io.github.repturret.lyrics.playback.isListenerEnabled
 import io.github.repturret.lyrics.playback.positionAt
 import io.github.repturret.lyrics.playback.songUri
@@ -26,6 +28,7 @@ fun stateJson(
     nowMs: Long,
     locked: Boolean = false,
     overlay: Boolean = false,
+    cover: Int = 0,
 ): String {
     val song =
         track?.let {
@@ -46,6 +49,7 @@ fun stateJson(
         .put("playing", playback?.playing == true)
         .put("locked", locked)
         .put("overlay", overlay)
+        .put("cover", cover)
         .toString()
 }
 
@@ -75,15 +79,26 @@ class Bridge(
             keptOn = on
             activity.runOnUiThread { applyKeepScreenOn(activity, on) }
         }
+        val song = session.song()
         return stateJson(
             hasAccess(),
-            session.track(),
+            song?.track,
             playback,
             SystemClock.elapsedRealtime(),
             locked,
             Settings.canDrawOverlays(activity),
+            song?.cover?.let(::stampOf) ?: 0,
         )
     }
+
+    // A picture whose pixels cannot be read is left out.
+    private fun stampOf(cover: Bitmap): Int =
+        runCatching { coverStamp(cover.width, cover.height, cover::getPixel) }.getOrDefault(0)
+
+    /** The art of what is playing, asked for when `cover` in the state changes; "" for none. */
+    @JavascriptInterface
+    fun cover(): String =
+        session.song()?.cover?.let { runCatching { coverUrl(it) }.getOrDefault("") }.orEmpty()
 
     @JavascriptInterface
     fun openOverlaySettings() {

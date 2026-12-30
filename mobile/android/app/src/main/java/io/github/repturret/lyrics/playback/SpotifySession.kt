@@ -2,12 +2,16 @@ package io.github.repturret.lyrics.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 
 internal const val SPOTIFY = "com.spotify.music"
+
+/** What is playing, and its art when the player hands that over. */
+data class Song(val track: Track, val cover: Bitmap?)
 
 /** Spotify's media session on this device: what it plays, where it is, and its controls. */
 class SpotifySession(context: Context, private val onChange: () -> Unit) {
@@ -67,16 +71,23 @@ class SpotifySession(context: Context, private val onChange: () -> Unit) {
         onChange()
     }
 
-    fun track(): Track? =
+    // Read in one go, so the art is of the same song as the rest.
+    fun song(): Song? =
         controller?.metadata?.let {
-            Track(
-                title = it.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
-                artist = it.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
-                album = it.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
-                durationMs = it.getLong(MediaMetadata.METADATA_KEY_DURATION),
-                mediaId = it.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
-                mediaUri = it.getString(MediaMetadata.METADATA_KEY_MEDIA_URI),
-            )
+            val track =
+                Track(
+                    title = it.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty(),
+                    artist = it.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+                    album = it.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty(),
+                    durationMs = it.getLong(MediaMetadata.METADATA_KEY_DURATION),
+                    mediaId = it.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
+                    mediaUri = it.getString(MediaMetadata.METADATA_KEY_MEDIA_URI),
+                )
+            val cover =
+                it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                    ?: it.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                    ?: it.description.iconBitmap
+            Song(track, cover)
         }
 
     fun playback(): Playback? =
