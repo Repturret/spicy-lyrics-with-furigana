@@ -37,6 +37,17 @@ const BACKGROUND_VOCAL_CSS = `
 }
 `;
 
+// Every line at the heaviest weight: the lyrics draw untimed ones and background vocals lighter.
+// The selectors are long enough to outrank those rules.
+const BOLD_LINE =
+  "#SpicyLyricsPage.SpicyRenderer .LyricsContainer .LyricsContent .SpicyLyricsScrollContainer[data-lyrics-type] .line.line";
+const BOLD_CSS = `
+${BOLD_LINE},
+${BOLD_LINE} :is(.word, .letterGroup, .letter) {
+  font-weight: 700 !important;
+}
+`;
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function main(): Promise<void> {
@@ -54,6 +65,7 @@ async function main(): Promise<void> {
   addStyles(TRANSLATION_CSS);
   addStyles(NO_BLUR_CSS);
   addStyles(BACKGROUND_VOCAL_CSS);
+  addStyles(BOLD_CSS);
   let noBlur = Spicetify.LocalStorage.get(NO_BLUR_KEY) === "on";
   const applyBlur = (target: Document) =>
     target.documentElement.classList.toggle(NO_BLUR_CLASS, noBlur);
