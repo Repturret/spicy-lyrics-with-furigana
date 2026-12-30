@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { loadSettings } from "../../../addon/src/settings.ts";
-import { translateSong } from "../../../addon/src/translate/pipeline.ts";
-import { readingsForLines } from "../../../addon/src/translate/readings.ts";
+import { loadSettings } from "../../../lyrics-furigana/src/settings.ts";
+import { translateSong } from "../../../lyrics-furigana/src/translate/pipeline.ts";
+import { readingsForLines } from "../../../lyrics-furigana/src/translate/readings.ts";
 import { forgetSong } from "./forget.ts";
 
 // Made-up lines; the services are stood in for, and count what they are asked.

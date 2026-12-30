@@ -1,6 +1,6 @@
-import { KANA_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
-import type { KanjiRun } from "../../../src/utils/Lyrics/Furigana/types.ts";
-import { readLine, renderReadings } from "../../../src/utils/Lyrics/Furigana/ruby.ts";
+import { KANA_RE } from "../../../lyrics-furigana/src/engine/kana.ts";
+import type { KanjiRun } from "../../../lyrics-furigana/src/engine/types.ts";
+import { readLine, renderReadings } from "../../../lyrics-furigana/src/engine/ruby.ts";
 import { type Candidate, linesOf } from "./find.ts";
 import type { Line } from "./lrc.ts";
 

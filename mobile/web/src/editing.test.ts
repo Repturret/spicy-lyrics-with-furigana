@@ -5,7 +5,7 @@ import {
   type ExceptionStore,
   spotOf,
   withEntry,
-} from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
+} from "../../../lyrics-furigana/src/engine/exceptions.ts";
 import { nearest, savedFor, savedWord, songOf } from "./editing.ts";
 
 const song = { id: "spotify:track:1", title: "歌 - 歌手" };

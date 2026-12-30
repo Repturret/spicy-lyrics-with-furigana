@@ -6,7 +6,7 @@ import {
   type Spot,
   withEntry,
   withoutEntry,
-} from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
+} from "../../../lyrics-furigana/src/engine/exceptions.ts";
 
 /** What saving a reading for a pressed word does, apart from the screen it is done on. */
 

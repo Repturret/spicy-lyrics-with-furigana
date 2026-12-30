@@ -4,7 +4,7 @@ import {
   lastDeleted,
   undoDelete,
   updateExceptions,
-} from "../../../addon/src/exceptions.ts";
+} from "../../../lyrics-furigana/src/exceptions.ts";
 import {
   buildReadingEntry,
   mergeStores,
@@ -14,7 +14,7 @@ import {
   type Spot,
   withEntry,
   withEntryEnabled,
-} from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
+} from "../../../lyrics-furigana/src/engine/exceptions.ts";
 import { bridge } from "./bridge.ts";
 import { savedFor, savedWord } from "./editing.ts";
 import { closeSheet, openSheet } from "./sheet.ts";

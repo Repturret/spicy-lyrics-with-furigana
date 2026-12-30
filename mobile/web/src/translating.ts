@@ -1,6 +1,6 @@
-import type { TranslationSettings } from "../../../addon/src/settings.ts";
-import { translateSong } from "../../../addon/src/translate/pipeline.ts";
-import { alreadyIn } from "../../../addon/src/translate/quality.ts";
+import type { TranslationSettings } from "../../../lyrics-furigana/src/settings.ts";
+import { translateSong } from "../../../lyrics-furigana/src/translate/pipeline.ts";
+import { alreadyIn } from "../../../lyrics-furigana/src/translate/quality.ts";
 import type { Line } from "./lrc.ts";
 import { make } from "./view.ts";
 

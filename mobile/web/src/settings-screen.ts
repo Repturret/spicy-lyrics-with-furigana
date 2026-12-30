@@ -4,8 +4,8 @@ import {
   type LlmProvider,
   type Provider,
   saveSettings,
-} from "../../../addon/src/settings.ts";
-import { clearTranslationCache } from "../../../addon/src/translate/pipeline.ts";
+} from "../../../lyrics-furigana/src/settings.ts";
+import { clearTranslationCache } from "../../../lyrics-furigana/src/translate/pipeline.ts";
 import { bridge } from "./bridge.ts";
 import { HEIGHT, heightFrom } from "./follow.ts";
 import { button, make } from "./view.ts";

@@ -1,13 +1,13 @@
 import {
   applyExceptions,
   type ExceptionStore,
-} from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
-import { type ReadingPair, withPairs } from "../../../src/utils/Lyrics/Furigana/pairs.ts";
+} from "../../../lyrics-furigana/src/engine/exceptions.ts";
+import { type ReadingPair, withPairs } from "../../../lyrics-furigana/src/engine/pairs.ts";
 import {
   lineReadings,
   normalizeDigitsForTokenizer,
-} from "../../../src/utils/Lyrics/Furigana/readings.ts";
-import type { KanjiRun } from "../../../src/utils/Lyrics/Furigana/types.ts";
+} from "../../../lyrics-furigana/src/engine/readings.ts";
+import type { KanjiRun } from "../../../lyrics-furigana/src/engine/types.ts";
 import type { Tokenizer } from "./tokenizer.ts";
 
 /**

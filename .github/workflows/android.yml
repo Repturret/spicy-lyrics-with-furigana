@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -24,9 +26,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      # The screen takes its translation code, and that code's library, from the desktop add-on.
+      # The screen takes its furigana and translation code, and that code's library, from the
+      # desktop extension's repository.
       - name: Install what the shared code needs
-        working-directory: addon
+        working-directory: lyrics-furigana
         run: bun install --frozen-lockfile
       - name: Test and build the screen
         working-directory: mobile/web

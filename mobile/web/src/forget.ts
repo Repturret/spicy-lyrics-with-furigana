@@ -1,7 +1,7 @@
-import { llmConfig, type TranslationSettings } from "../../../addon/src/settings.ts";
-import { forgetCached, translationKey } from "../../../addon/src/translate/pipeline.ts";
-import { readingsKey } from "../../../addon/src/translate/readings.ts";
-import { KANJI_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
+import { llmConfig, type TranslationSettings } from "../../../lyrics-furigana/src/settings.ts";
+import { forgetCached, translationKey } from "../../../lyrics-furigana/src/translate/pipeline.ts";
+import { readingsKey } from "../../../lyrics-furigana/src/translate/readings.ts";
+import { KANJI_RE } from "../../../lyrics-furigana/src/engine/kana.ts";
 import { toTranslate } from "./translating.ts";
 
 /** Each line of a song that has readings to ask about, once. */

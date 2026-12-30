@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "bun:test";
 import kuromoji from "kuromoji";
-import { buildReadingEntry, emptyStore, withEntry } from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
+import { buildReadingEntry, emptyStore, withEntry } from "../../../lyrics-furigana/src/engine/exceptions.ts";
 import { runsFor } from "./reading.ts";
 import type { Tokenizer } from "./tokenizer.ts";
 

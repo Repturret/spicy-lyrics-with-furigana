@@ -1,11 +1,11 @@
 import "./shim.ts";
-import { getExceptions, onExceptionsChange } from "../../../addon/src/exceptions.ts";
-import { llmConfig, loadSettings } from "../../../addon/src/settings.ts";
-import { readingsForLines } from "../../../addon/src/translate/readings.ts";
-import { spotOf } from "../../../src/utils/Lyrics/Furigana/exceptions.ts";
-import { KANJI_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
-import type { ReadingPair } from "../../../src/utils/Lyrics/Furigana/pairs.ts";
-import { romanizeLines } from "../../../src/utils/Lyrics/Furigana/romaji.ts";
+import { getExceptions, onExceptionsChange } from "../../../lyrics-furigana/src/exceptions.ts";
+import { llmConfig, loadSettings } from "../../../lyrics-furigana/src/settings.ts";
+import { readingsForLines } from "../../../lyrics-furigana/src/translate/readings.ts";
+import { spotOf } from "../../../lyrics-furigana/src/engine/exceptions.ts";
+import { KANJI_RE } from "../../../lyrics-furigana/src/engine/kana.ts";
+import type { ReadingPair } from "../../../lyrics-furigana/src/engine/pairs.ts";
+import { romanizeLines } from "../../../lyrics-furigana/src/engine/romaji.ts";
 import { asked } from "./asked.ts";
 import { bridge, type State, type Track } from "./bridge.ts";
 import { type Choice, loadChoice, saveChoice } from "./choice.ts";

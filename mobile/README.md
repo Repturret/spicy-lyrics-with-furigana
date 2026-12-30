@@ -68,9 +68,12 @@ Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)"
 
 Bun, JDK 21, Android SDK(platform 36, build-tools 36.0.0)가 필요합니다.
 
+후리가나와 번역 코드는 [PC 확장 저장소](https://github.com/Repturret/lyrics-furigana)의 것을 서브모듈 `lyrics-furigana/`로 가져다 씁니다. 그 코드를 고칠 때는 그 저장소에 커밋한 뒤 여기서 서브모듈을 새 커밋으로 옮깁니다.
+
 ```
+git submodule update --init
 cd mobile/web
-(cd ../../addon && bun install)
+(cd ../../lyrics-furigana && bun install)
 bun install && bun test src && bun run build
 cd ../android
 ./gradlew testDebugUnitTest assembleDebug

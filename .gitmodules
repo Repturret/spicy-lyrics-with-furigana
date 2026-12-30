@@ -1,0 +1,3 @@
+[submodule "lyrics-furigana"]
+	path = lyrics-furigana
+	url = https://github.com/Repturret/lyrics-furigana

@@ -1,4 +1,4 @@
-import { KANA_RE } from "../../../src/utils/Lyrics/Furigana/kana.ts";
+import { KANA_RE } from "../../../lyrics-furigana/src/engine/kana.ts";
 import { type Line, parsePlain, parseSynced } from "./lrc.ts";
 import { estimateWords, splitShare, withWords } from "./words.ts";
 

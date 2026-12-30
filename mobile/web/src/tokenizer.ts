@@ -1,5 +1,5 @@
 import kuromoji from "kuromoji";
-import type { Token } from "../../../src/utils/Lyrics/Furigana/types.ts";
+import type { Token } from "../../../lyrics-furigana/src/engine/types.ts";
 
 /** The dictionary ships with the app and is served beside the page. */
 const DICTIONARY = "dict";

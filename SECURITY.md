@@ -8,16 +8,18 @@
 
 - 무엇이 문제이고 어떤 피해가 생길 수 있는지
 - 재현 방법
-- Windows, Spotify, Spicetify, Spicy Lyrics 버전
+- 안드로이드, Spotify, 앱 버전
 
 API 키나 계정 토큰은 신고에 포함하지 마세요.
 
 ## 범위
 
-대상은 이 저장소의 후리가나·번역 확장입니다.
+대상은 이 저장소의 안드로이드 앱입니다.
 
-- `addon/`의 확장과 자동 업데이트 로더
-- `src/utils/Lyrics/Furigana/`의 읽기 생성과 표시
+- `mobile/`의 앱과 앱이 내려받아 띄우는 화면
+- `addon/spicy-furigana.js`의 새 저장소 연결 파일
+
+PC 확장의 문제는 [lyrics-furigana 저장소](https://github.com/Repturret/lyrics-furigana/security)에 신고해 주세요.
 
 Spicy Lyrics 본체와 그 서비스의 문제는 [Spicy Lyrics의 보안 정책](https://github.com/Spikerko/spicy-lyrics/security)에 따라 그쪽에 신고해 주세요.
 
@@ -25,5 +27,5 @@ Spicy Lyrics 본체와 그 서비스의 문제는 [Spicy Lyrics의 보안 정책
 
 아래는 알고 있는 동작이며 [README](./README.md)에 안내돼 있습니다.
 
-- API 키는 Spotify 저장소에 암호화 없이 저장됩니다. 같은 Spotify에서 실행되는 다른 확장도 읽을 수 있습니다.
-- 자동 업데이트 로더는 `main` 브랜치의 코드를 서명 확인 없이 실행합니다.
+- API 키는 앱 저장소에 암호화 없이 저장됩니다.
+- 앱은 켤 때 `main` 브랜치의 화면 파일을 받아 서명 확인 없이 띄웁니다.
