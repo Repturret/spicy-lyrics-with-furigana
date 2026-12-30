@@ -6,9 +6,13 @@ import {
   saveSettings,
 } from "../../../addon/src/settings.ts";
 import { clearTranslationCache } from "../../../addon/src/translate/pipeline.ts";
+import { HEIGHT, heightFrom } from "./follow.ts";
 import { button, make } from "./view.ts";
 
 const FURIGANA_KEY = "SpicyFurigana:enabled";
+const HEIGHT_KEY = "lyrics:lineHeight";
+
+export const lineHeightSetting = (): number => heightFrom(localStorage.getItem(HEIGHT_KEY));
 
 export const furiganaOn = (): boolean => localStorage.getItem(FURIGANA_KEY) !== "off";
 
@@ -89,6 +93,17 @@ export function settingsScreen(saved: () => void, close: () => void): HTMLElemen
     settings.aiReadings,
     "일본어 곡마다 요청이 하나 늘어납니다. 노래에서 부르는 읽기로 바꿉니다. 고정 읽기 규칙이 우선합니다."
   );
+  const height = input("range");
+  height.min = String(HEIGHT.min);
+  height.max = String(HEIGHT.max);
+  height.value = String(lineHeightSetting());
+  const heightLabel = make("span");
+  const showHeight = () => (heightLabel.textContent = `현재 가사 높이: ${height.value}%`);
+  height.addEventListener("input", showHeight);
+  showHeight();
+  const heightField = make("label", "field");
+  heightField.append(heightLabel, height, make("small", "", "원문 가사의 첫 줄이 놓이는 높이입니다. 맨 아래가 0%, 맨 위가 100%입니다."));
+
   const prompt = make("textarea");
   prompt.rows = 3;
   prompt.value = settings.prompt;
@@ -126,6 +141,7 @@ export function settingsScreen(saved: () => void, close: () => void): HTMLElemen
   const save = () => {
     keep();
     setFurigana(furigana.box.checked);
+    localStorage.setItem(HEIGHT_KEY, height.value);
     saveSettings({
       ...settings,
       enabled: translation.box.checked,
@@ -141,6 +157,7 @@ export function settingsScreen(saved: () => void, close: () => void): HTMLElemen
 
   const form = make("div", "form");
   form.append(
+    heightField,
     furigana.wrap,
     translation.wrap,
     field("번역 언어", target),

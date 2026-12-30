@@ -52,6 +52,9 @@ ${style}</style>
 <div id="lyrics" hidden></div>
 <div id="message"></div>
 </main>
+<div id="timebar" hidden>
+<span>0:00</span><input type="range" min="0" step="1000" aria-label="재생 위치"><span>0:00</span>
+</div>
 <footer>
 <button id="furigana" class="switch" type="button" aria-pressed="true">후리가나</button>
 <button id="previous" type="button" aria-label="이전 곡">${icon("", "M6 5h2v14H6zM20 5v14L9 12z")}</button>

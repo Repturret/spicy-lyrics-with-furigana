@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { currentIndex, scrollTarget, usualHeight } from "./follow.ts";
+import { clock, currentIndex, heightFrom, scrollTarget } from "./follow.ts";
 
 const lines = [
   { start: 1000, text: "a" },
@@ -18,20 +18,26 @@ test("untimed lyrics have no current line", () => {
   expect(currentIndex([{ start: undefined, text: "a" }], 5000)).toBe(-1);
 });
 
-test("the current line sits a line and a half above the middle", () => {
-  // Middle of a 700 view is 350; 1.5 lines of 90 above it is 215.
-  expect(scrollTarget(500, 90, 700, 90)).toBe(500 + 45 - 215);
+test("the first row of the current line sits at the chosen height, counted from the bottom", () => {
+  // 60% up a 700 view is 280 from its top; the row's middle is 40 below the line's top.
+  expect(scrollTarget(500, 40, 700, 60)).toBe(500 + 40 - 280);
+  expect(scrollTarget(500, 40, 700, 30)).toBe(500 + 40 - 490);
 });
 
 test("the first lines stay at the top until the song reaches that place", () => {
-  expect(scrollTarget(12, 90, 700, 90)).toBe(0);
+  expect(scrollTarget(12, 40, 700, 60)).toBe(0);
 });
 
-test("a very tall line is not pushed off the top", () => {
-  expect(scrollTarget(1000, 500, 700, 90)).toBe(1000);
+test("an unset or unusable height is the usual one, and one out of range is pulled in", () => {
+  expect(heightFrom(null)).toBe(60);
+  expect(heightFrom("abc")).toBe(60);
+  expect(heightFrom("45")).toBe(45);
+  expect(heightFrom("5")).toBe(20);
+  expect(heightFrom("99")).toBe(80);
 });
 
-test("one line's usual height ignores gaps and long lines", () => {
-  expect(usualHeight([90, 30, 94, 180, 90])).toBe(90);
-  expect(usualHeight([])).toBe(0);
+test("times read as minutes and seconds", () => {
+  expect(clock(0)).toBe("0:00");
+  expect(clock(65_900)).toBe("1:05");
+  expect(clock(600_000)).toBe("10:00");
 });

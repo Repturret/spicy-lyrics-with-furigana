@@ -11,27 +11,30 @@ export function currentIndex(lines: Line[], positionMs: number): number {
   return current;
 }
 
-// How far above the middle the current line sits, in usual line heights.
-const LINES_ABOVE_MIDDLE = 1.5;
+/** Where the current line sits, as a height in percent: 0 is the bottom of the lyrics, 100 the top. */
+export const HEIGHT = { default: 60, min: 20, max: 80 };
+
+export function heightFrom(stored: string | null): number {
+  const value = stored === null ? NaN : Number(stored);
+  if (!Number.isFinite(value)) return HEIGHT.default;
+  return Math.min(HEIGHT.max, Math.max(HEIGHT.min, value));
+}
 
 /**
- * How far to scroll so the current line is in its place, above the middle. Near the start of a song
- * that would be above the top, so the lines stay where they are until the singing reaches the place.
+ * How far to scroll so the current line's first row of lyrics is at its height. `row` is how far
+ * below the line's top the middle of that row is. Near the start of a song the place would be above
+ * the top, so the lines stay where they are until the singing reaches it.
  */
 export function scrollTarget(
   lineTop: number,
-  lineHeight: number,
+  row: number,
   viewHeight: number,
-  usual: number
+  height: number
 ): number {
-  const place = viewHeight / 2 - LINES_ABOVE_MIDDLE * usual;
-  const target = lineTop + lineHeight / 2 - place;
-  // A line too tall for the place keeps its beginning in view.
-  return Math.max(0, Math.min(target, lineTop));
+  return Math.max(0, lineTop + row - (viewHeight * (100 - height)) / 100);
 }
 
-/** The middle height of the lines, which gaps and wrapped lines do not move much. */
-export function usualHeight(heights: number[]): number {
-  const sorted = [...heights].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+export function clock(ms: number): string {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }

@@ -7,13 +7,28 @@ import { romanizeLines } from "../../../src/utils/Lyrics/Furigana/romaji.ts";
 import { bridge, type State, type Track } from "./bridge.ts";
 import { type Choice, loadChoice, saveChoice } from "./choice.ts";
 import { type Candidate, findLyrics, linesOf } from "./find.ts";
-import { currentIndex, scrollTarget, usualHeight } from "./follow.ts";
+import { currentIndex, scrollTarget } from "./follow.ts";
 import type { Line } from "./lrc.ts";
 import { loadExceptions, runsFor } from "./reading.ts";
-import { furiganaOn, setFurigana, setTranslation, settingsScreen } from "./settings-screen.ts";
+import {
+  furiganaOn,
+  lineHeightSetting,
+  setFurigana,
+  setTranslation,
+  settingsScreen,
+} from "./settings-screen.ts";
+import { timebar } from "./timebar.ts";
 import { loadTokenizer } from "./tokenizer.ts";
 import { translateLines } from "./translating.ts";
-import { button, describe, isJapanese, make, renderLines, setReadings } from "./view.ts";
+import {
+  button,
+  describe,
+  firstRowCentre,
+  isJapanese,
+  make,
+  renderLines,
+  setReadings,
+} from "./view.ts";
 
 const TICK_MS = 100;
 // How long scrolling by hand holds off following the song.
@@ -29,6 +44,10 @@ const element = (id: string): HTMLElement => document.getElementById(id);
 const lyrics = element("lyrics");
 const message = element("message");
 const sheet = element("sheet");
+const showTime = timebar(element("timebar"), (ms) => {
+  heldUntil = 0;
+  bridge().seekTo(ms);
+});
 
 let track: Track | null = null;
 let songKey = "";
@@ -264,9 +283,9 @@ function place(line: HTMLElement | undefined): void {
   const top = line
     ? scrollTarget(
         line.offsetTop,
-        line.offsetHeight,
+        firstRowCentre(line),
         lyrics.clientHeight,
-        usualHeight(elements.map((other) => other.offsetHeight))
+        lineHeightSetting()
       )
     : 0;
   lyrics.scrollTo({ top, behavior: "smooth" });
@@ -275,6 +294,7 @@ function place(line: HTMLElement | undefined): void {
 function tick(): void {
   const state: State = JSON.parse(bridge().state());
   element("play").classList.toggle("playing", state.playing);
+  showTime(state.positionMs, state.access ? (state.track?.durationMs ?? 0) : 0);
   if (!state.access) {
     return rest(
       "Spotify에서 재생 중인 곡을 알려면 알림 접근 권한이 필요합니다. 알림 내용은 읽지 않습니다. " +

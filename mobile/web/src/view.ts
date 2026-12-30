@@ -42,6 +42,26 @@ export function renderLines(
   return elements;
 }
 
+/**
+ * How far below a line's top the middle of its first row of lyrics is. Readings above the row,
+ * further rows of a wrapped line and the translation do not count.
+ */
+export function firstRowCentre(line: HTMLElement): number {
+  const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.textContent && !node.parentElement.closest("rt, .SL_Translation")
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT,
+  });
+  const text = walker.nextNode();
+  if (!text) return line.offsetHeight / 2;
+  const range = document.createRange();
+  range.setStart(text, 0);
+  range.setEnd(text, 1);
+  const row = range.getBoundingClientRect();
+  return (row.top + row.bottom) / 2 - line.getBoundingClientRect().top;
+}
+
 export const setReadings = (element: HTMLElement, runs: KanjiRun[]): void =>
   renderReadings(readLine(element), runs);
 
