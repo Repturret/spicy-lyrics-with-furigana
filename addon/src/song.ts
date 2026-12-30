@@ -46,6 +46,14 @@ export function songLines(lyrics: any): SongLine[] {
   return lines.filter((line) => line.text);
 }
 
+/** The song that is playing, as exceptions know it. */
+export function playingSong(): { id: string; title: string } | undefined {
+  const item = Spicetify.Player?.data?.item;
+  if (!item?.uri) return undefined;
+  const artist = (item as any).artists?.[0]?.name;
+  return { id: item.uri, title: artist ? `${item.name} - ${artist}` : (item.name ?? item.uri) };
+}
+
 // Spacing differs between the lyrics data and the screen, so lines are matched without any.
 export const keyOf = (text: string): string => text.replace(/[\s\u200B-\u200D\uFEFF]+/g, "");
 

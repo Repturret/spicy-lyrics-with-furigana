@@ -151,6 +151,24 @@ describe("the user's exceptions", () => {
     expect(show("被告人前", applyExceptions("被告人前", runs, saved))).toEqual(["前:まえ"]);
   });
 
+  test("made for one song apply only there, and win over those for all", () => {
+    const song = { id: "spotify:track:a", title: "A" };
+    const saved = [
+      buildReadingEntry("", "君", "きみ"),
+      buildReadingEntry("", "君", "あなた", song),
+      // A rule with a context for every song does not undo the song's own reading.
+      buildReadingEntry("君と", "君", "くん"),
+    ].reduce(withEntry, emptyStore());
+    const read = (id?: string) => show("君と", applyExceptions("君と", [], saved, id));
+    expect(read(song.id)).toEqual(["君:あなた"]);
+    expect(read("spotify:track:b")).toEqual(["君:くん"]);
+    expect(read()).toEqual(["君:くん"]);
+    expect(parseExport(JSON.stringify(saved)).reading[1]).toMatchObject({
+      songId: song.id,
+      songTitle: "A",
+    });
+  });
+
   test("read an exported file, and reject one that is not", () => {
     const file = JSON.stringify({
       version: 1,

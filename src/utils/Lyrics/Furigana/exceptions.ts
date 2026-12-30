@@ -2,7 +2,8 @@ import { isKanjiish } from "./kana.ts";
 import type { KanjiRun } from "./types.ts";
 
 /**
- * Readings the user has set. They apply to every song and have the last word over everything else.
+ * Readings the user has set, for every song or for one. They have the last word over everything
+ * else, and one made for a song wins over one made for all.
  */
 
 /** A reading for `match.slice(start, end)`, applied wherever `match` occurs. */
@@ -13,9 +14,13 @@ export type ReadingException = {
   end: number;
   reading: string;
   enabled: boolean;
-  /** Entries tied to one song are kept, and written back out, but not applied. */
+  /** The one song it applies to; absent means every song. */
   songId?: string;
+  /** That song's name, to tell entries apart in a list. */
+  songTitle?: string;
 };
+
+export type Song = { id: string; title: string };
 
 export type ExceptionStore = {
   version: 1;
@@ -40,7 +45,7 @@ const readingId = (match: string, start: number, end: number, songId?: string): 
 
 function normalizeReading(raw: unknown): ReadingException | null {
   if (!isRecord(raw)) return null;
-  const { match, start, end, reading, songId, enabled } = raw;
+  const { match, start, end, reading, songId, songTitle, enabled } = raw;
   if (typeof match !== "string" || typeof reading !== "string" || !match || !reading) return null;
   if (typeof start !== "number" || typeof end !== "number") return null;
   if (start < 0 || end <= start || end > match.length) return null;
@@ -53,6 +58,7 @@ function normalizeReading(raw: unknown): ReadingException | null {
     reading,
     enabled: enabled !== false,
     songId: song,
+    songTitle: song && typeof songTitle === "string" ? songTitle : undefined,
   };
 }
 
@@ -72,12 +78,13 @@ export function normalizeStore(raw: unknown): ExceptionStore {
 /**
  * A reading for `target` as it occurs inside `context` (the context is what makes the rule narrow:
  * 前 is まえ only after 被告人). An empty context means the target stands alone. Null when the
- * target is not part of the context or a field is blank.
+ * target is not part of the context or a field is blank. With a `song`, the entry is for it alone.
  */
 export function buildReadingEntry(
   context: string,
   target: string,
-  reading: string
+  reading: string,
+  song?: Song
 ): ReadingException | null {
   const match = context.trim() || target.trim();
   const part = target.trim();
@@ -88,6 +95,8 @@ export function buildReadingEntry(
     start,
     end: start + part.length,
     reading: reading.trim(),
+    songId: song?.id,
+    songTitle: song?.title,
   });
 }
 
@@ -143,13 +152,11 @@ const replace = (
   { start, end, reading },
 ];
 
-/** A line's readings with the user's laid over them. */
-export function applyExceptions(
+function applyEntries(
   text: string,
   runs: KanjiRun[],
-  store: ExceptionStore
+  entries: ReadingException[]
 ): KanjiRun[] {
-  const entries = store.reading.filter((entry) => entry.enabled && !entry.songId);
   if (entries.length === 0) return runs;
 
   // A reading for a word on its own replaces the reading of a run that is exactly that word.
@@ -191,4 +198,26 @@ export function applyExceptions(
     }
   }
   return result.sort((a, b) => a.start - b.start);
+}
+
+/** A line's readings with the user's laid over them: those for all songs, then those for this one. */
+export function applyExceptions(
+  text: string,
+  runs: KanjiRun[],
+  store: ExceptionStore,
+  songId?: string
+): KanjiRun[] {
+  const enabled = store.reading.filter((entry) => entry.enabled);
+  const everywhere = applyEntries(
+    text,
+    runs,
+    enabled.filter((entry) => !entry.songId)
+  );
+  return songId
+    ? applyEntries(
+        text,
+        everywhere,
+        enabled.filter((entry) => entry.songId === songId)
+      )
+    : everywhere;
 }

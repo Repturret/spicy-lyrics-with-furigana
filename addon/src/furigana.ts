@@ -1,5 +1,5 @@
 import { KANA_RE, KANJI_RE } from "../../src/utils/Lyrics/Furigana/kana.ts";
-import { applyExceptions } from "../../src/utils/Lyrics/Furigana/exceptions.ts";
+import { applyExceptions, type Song } from "../../src/utils/Lyrics/Furigana/exceptions.ts";
 import { withPairs } from "../../src/utils/Lyrics/Furigana/pairs.ts";
 import {
   lineReadings,
@@ -10,6 +10,7 @@ import { readLine, renderReadings } from "../../src/utils/Lyrics/Furigana/ruby.t
 import { onReadings, readingsFor, requestReadings, resetReadings } from "./ai.ts";
 import { getExceptions, onExceptionsChange } from "./exceptions.ts";
 import { rescan, SONG } from "./lines.ts";
+import { playingSong } from "./song.ts";
 import { loadTokenizer, type Tokenizer } from "./tokenizer.ts";
 
 /** Readings for lyrics another extension renders. */
@@ -18,8 +19,10 @@ const ROMAJI_DELAY_MS = 200;
 
 // Kanji alone could be Chinese: a song is read as Japanese once any of its lines has kana. Lines
 // seen before that wait.
-type Song = { japanese: boolean; waiting: Set<HTMLElement> };
-const songs = new WeakMap<Element, Song>();
+type Lyrics = { japanese: boolean; waiting: Set<HTMLElement>; song: Song | undefined };
+const songs = new WeakMap<Element, Lyrics>();
+// Kept per line: one scrolled out of view is no longer inside its song.
+const lineSongs = new WeakMap<HTMLElement, Song>();
 
 /** What each line shows: its text, and which readings. */
 type Shown = { text: string; readings: string };
@@ -33,16 +36,20 @@ const unchecked = new Set<HTMLElement>();
 const romanizations = new Map<string, string>();
 let romajiTimer: ReturnType<typeof setTimeout> | undefined;
 
-function songOf(line: HTMLElement): Song | undefined {
+function lyricsOf(line: HTMLElement): Lyrics | undefined {
   const container = line.closest(SONG);
   if (!container) return undefined;
-  let song = songs.get(container);
-  if (!song) {
-    song = { japanese: false, waiting: new Set() };
-    songs.set(container, song);
+  let lyrics = songs.get(container);
+  if (!lyrics) {
+    // The container is built anew for each song, while that song is the one playing.
+    lyrics = { japanese: false, waiting: new Set(), song: playingSong() };
+    songs.set(container, lyrics);
   }
-  return song;
+  return lyrics;
 }
+
+/** The song a line on screen belongs to. */
+export const songOfLine = (line: HTMLElement): Song | undefined => lineSongs.get(line);
 
 const tokensFor = (text: string) => tokenizer.tokenize(normalizeDigitsForTokenizer(text));
 
@@ -61,16 +68,16 @@ function load(): void {
 // Every source there is for this text so far, in order of trust: the dictionary, the romanization,
 // the model, the user. Worked out afresh each time, so one that arrives late never undoes a better
 // one.
-function runsFor(text: string) {
+function runsFor(text: string, songId: string | undefined) {
   const local = lineReadings(text, tokensFor(text), romanizations.get(text));
   const pairs = readingsFor(text);
   const found = pairs ? withPairs(text, local, pairs) : local;
-  return applyExceptions(text, found, getExceptions());
+  return applyExceptions(text, found, getExceptions(), songId);
 }
 
 function draw(line: HTMLElement): void {
   const view = readLine(line);
-  const runs = runsFor(view.text);
+  const runs = runsFor(view.text, lineSongs.get(line)?.id);
   const readings = runs.map((run) => `${run.start}-${run.end}:${run.reading}`).join(" ");
   const done = annotated.get(line);
   const intact = !readings || line.querySelector("ruby");
@@ -121,22 +128,23 @@ export function reloadReadings(): void {
 
 export function processFurigana(line: HTMLElement): void {
   if (!enabled) return;
-  const song = songOf(line);
-  if (!song) return;
+  const lyrics = lyricsOf(line);
+  if (!lyrics) return;
+  if (lyrics.song) lineSongs.set(line, lyrics.song);
   const view = readLine(line);
 
   const done = annotated.get(line);
   if (done?.text === view.text && (!done.readings || line.querySelector("ruby"))) return;
 
-  if (!song.japanese && KANA_RE.test(view.text)) {
-    song.japanese = true;
-    const waiting = [...song.waiting];
-    song.waiting.clear();
+  if (!lyrics.japanese && KANA_RE.test(view.text)) {
+    lyrics.japanese = true;
+    const waiting = [...lyrics.waiting];
+    lyrics.waiting.clear();
     waiting.forEach(annotate);
   }
   if (!KANJI_RE.test(view.text)) return;
-  if (song.japanese) annotate(line);
-  else song.waiting.add(line);
+  if (lyrics.japanese) annotate(line);
+  else lyrics.waiting.add(line);
 }
 
 export function setFurigana(on: boolean): void {
