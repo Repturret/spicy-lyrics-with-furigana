@@ -51,6 +51,12 @@ function lyricsOf(line: HTMLElement): Lyrics | undefined {
 /** The song a line on screen belongs to. */
 export const songOfLine = (line: HTMLElement): Song | undefined => lineSongs.get(line);
 
+/** The line's position in its song, which the list's row around it is numbered with. */
+export function positionOfLine(line: HTMLElement): number | undefined {
+  const row = line.parentElement?.closest("[data-index]");
+  return row ? Number(row.getAttribute("data-index")) : undefined;
+}
+
 const tokensFor = (text: string) => tokenizer.tokenize(normalizeDigitsForTokenizer(text));
 
 function load(): void {
@@ -68,16 +74,22 @@ function load(): void {
 // Every source there is for this text so far, in order of trust: the dictionary, the romanization,
 // the model, the user. Worked out afresh each time, so one that arrives late never undoes a better
 // one.
-function runsFor(text: string, songId: string | undefined) {
+function runsFor(text: string, line: HTMLElement) {
   const local = lineReadings(text, tokensFor(text), romanizations.get(text));
   const pairs = readingsFor(text);
   const found = pairs ? withPairs(text, local, pairs) : local;
-  return applyExceptions(text, found, getExceptions(), songId);
+  return applyExceptions(
+    text,
+    found,
+    getExceptions(),
+    lineSongs.get(line)?.id,
+    positionOfLine(line)
+  );
 }
 
 function draw(line: HTMLElement): void {
   const view = readLine(line);
-  const runs = runsFor(view.text, lineSongs.get(line)?.id);
+  const runs = runsFor(view.text, line);
   const readings = runs.map((run) => `${run.start}-${run.end}:${run.reading}`).join(" ");
   const done = annotated.get(line);
   const intact = !readings || line.querySelector("ruby");

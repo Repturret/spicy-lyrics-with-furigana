@@ -3,13 +3,17 @@ import {
   mergeStores,
   parseExport,
   type ReadingException,
+  sameSpot,
   type Song,
+  type Spot,
+  spotOf,
   withEntry,
   withEntryEnabled,
   withoutEntry,
 } from "../../src/utils/Lyrics/Furigana/exceptions.ts";
 import { getExceptions, updateExceptions } from "./exceptions.ts";
-import { songOfLine } from "./furigana.ts";
+import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
+import { positionOfLine, songOfLine } from "./furigana.ts";
 import { playingSong } from "./song.ts";
 
 /**
@@ -99,19 +103,57 @@ const same = (entry: ReadingException, surface: string, songId?: string) =>
   entry.match === surface &&
   entry.start === 0 &&
   entry.end === surface.length &&
-  entry.songId === songId;
+  entry.songId === songId &&
+  !entry.spot;
 
-/** The "this song only" box. Without a song to name, it cannot be ticked. */
-function songOption(document: Document, song: Song | undefined, checked: boolean) {
+function checkbox(document: Document, text: string, style = "") {
   const box = make(document, "input", "width:16px;height:16px;margin:0", "", { type: "checkbox" });
-  box.checked = checked && !!song;
-  box.disabled = !song;
-  const label = make(document, "label", "display:flex;gap:8px;align-items:center;cursor:pointer");
-  label.append(
-    box,
-    make(document, "span", "", song ? `이 곡 한정 (${song.title})` : "이 곡 한정 (재생 중인 곡 없음)")
+  const caption = make(document, "span", "", text);
+  const label = make(
+    document,
+    "label",
+    `display:flex;gap:8px;align-items:center;cursor:pointer;${style}`
   );
-  return { label, box };
+  label.append(box, caption);
+  return { label, box, caption };
+}
+
+const songText = (song: Song | undefined) =>
+  song ? `이 곡 한정 (${song.title})` : "이 곡 한정 (재생 중인 곡 없음)";
+
+/**
+ * The "this song only" box with the "this part only" one under it. A part is in a song, so ticking
+ * it ticks the song too, and unticking the song unticks it.
+ */
+function scopeOptions(document: Document, onChange: () => void = () => {}) {
+  const song = checkbox(document, "");
+  const part = checkbox(document, "", "margin-left:24px");
+  song.box.addEventListener("change", () => {
+    if (!song.box.checked) part.box.checked = false;
+    onChange();
+  });
+  part.box.addEventListener("change", () => {
+    if (part.box.checked) song.box.checked = true;
+    onChange();
+  });
+  const set = (of: {
+    song: Song | undefined;
+    hasSpot: boolean;
+    onlySong: boolean;
+    onlyPart: boolean;
+  }) => {
+    song.caption.textContent = songText(of.song);
+    song.box.disabled = !of.song;
+    song.box.checked = of.onlySong && !!of.song;
+    part.caption.textContent = of.hasSpot
+      ? "이 부분 한정 (이 줄의 이 자리만)"
+      : "이 부분 한정 (가사에서 오른쪽 클릭해 지정)";
+    part.box.disabled = !of.hasSpot;
+    part.label.style.opacity = of.hasSpot ? "1" : "0.5";
+    part.box.checked = of.onlyPart && of.hasSpot;
+    onChange();
+  };
+  return { song: song.box, part: part.box, elements: [song.label, part.label], set };
 }
 
 /** The dialog for one reading picked in the lyrics. */
@@ -119,33 +161,52 @@ function openEditor(
   document: Document,
   surface: string,
   reading: string,
-  song: Song | undefined
+  song: Song | undefined,
+  spot: Spot | undefined
 ): void {
   const { panel, close } = openDialog(document, `읽기 수정: ${surface}`, 420);
   const value = input(document, "읽기 (히라가나)", reading);
   const context = input(document, "문맥 (선택)");
   const status = make(document, "div", "color:#ff8a8a;min-height:1.5em");
   const saved = getExceptions().reading;
+  const forPart =
+    song &&
+    spot &&
+    saved.find(
+      (entry) =>
+        entry.songId === song.id &&
+        entry.match === surface &&
+        entry.spot &&
+        sameSpot(entry.spot, spot)
+    );
   const forSong = song && saved.find((entry) => same(entry, surface, song.id));
-  // The one in effect here: the song's own wins.
-  const existing = forSong ?? saved.find((entry) => same(entry, surface));
-  const only = songOption(document, song, !!forSong);
+  // The one in effect here: the narrowest wins.
+  const existing = forPart ?? forSong ?? saved.find((entry) => same(entry, surface));
+  // A rule for one place needs no context to pick it out.
+  const scope = scopeOptions(document, () => {
+    context.disabled = scope?.part.checked ?? false;
+    context.style.opacity = context.disabled ? "0.5" : "1";
+  });
 
   const save = () => {
     const entry = buildReadingEntry(
       context.value,
       surface,
       value.value,
-      only.box.checked ? song : undefined
+      scope.song.checked ? song : undefined,
+      scope.part.checked ? spot : undefined
     );
     if (!entry) {
       status.textContent = "대상은 문맥에 포함되어야 하고 읽기는 비울 수 없습니다.";
       return;
     }
-    updateExceptions((store) =>
-      // Saved for all songs: this song's own reading would otherwise still hide it here.
-      withEntry(!entry.songId && forSong ? withoutEntry(store, forSong.id) : store, entry)
-    );
+    updateExceptions((store) => {
+      // Saved more widely than before: the narrower reading would otherwise still hide it here.
+      let next = store;
+      if (!entry.spot && forPart) next = withoutEntry(next, forPart.id);
+      if (!entry.songId && forSong) next = withoutEntry(next, forSong.id);
+      return withEntry(next, entry);
+    });
     close();
   };
   for (const field of [value, context]) {
@@ -164,7 +225,10 @@ function openEditor(
   cancel.addEventListener("click", close);
   const actions = row(document, submit, cancel, list);
   if (existing) {
-    const remove = button(document, existing.songId ? "이 곡 예외 삭제" : "저장한 예외 삭제");
+    const remove = button(
+      document,
+      existing.spot ? "이 부분 예외 삭제" : existing.songId ? "이 곡 예외 삭제" : "저장한 예외 삭제"
+    );
     remove.addEventListener("click", () => {
       updateExceptions((store) => withoutEntry(store, existing.id));
       close();
@@ -176,10 +240,11 @@ function openEditor(
     value,
     context,
     make(document, "small", "opacity:.7", HINT),
-    only.label,
+    ...scope.elements,
     status,
     actions
   );
+  scope.set({ song, hasSpot: !!spot, onlySong: !!(forPart || forSong), onlyPart: !!forPart });
   value.focus();
   value.select();
 }
@@ -195,9 +260,15 @@ export function openExceptions(document: Document): void {
   const status = make(document, "div", "opacity:.85;min-height:1.5em");
   for (const field of [context, target, reading]) field.style.flex = "1 1 120px";
   const song = playingSong();
-  const only = songOption(document, song, false);
-  // The song of the entry being edited, which need not be the one playing.
-  let edited: Song | undefined;
+  const scope = scopeOptions(document);
+  // The entry being edited: its song and place need not be the ones playing.
+  let edited: ReadingException | undefined;
+  const editedSong = (): Song | undefined =>
+    edited?.songId ? { id: edited.songId, title: edited.songTitle ?? edited.songId } : song;
+  const reset = () => {
+    edited = undefined;
+    scope.set({ song, hasSpot: false, onlySong: false, onlyPart: false });
+  };
 
   const render = () => {
     const query = search.value.trim().toLowerCase();
@@ -228,20 +299,27 @@ export function openExceptions(document: Document): void {
         ruby.append(make(document, "rt", "font-size:.7em", entry.reading));
         word.append(entry.match.slice(0, entry.start), ruby, entry.match.slice(entry.end));
         if (entry.songId) {
+          const where = entry.spot ? ` · 이 부분: ${entry.spot.text}` : " 한정";
           word.append(
-            make(document, "small", "opacity:.6;font-size:12px", `  ${entry.songTitle ?? "곡 한정"} 한정`)
+            make(
+              document,
+              "small",
+              "opacity:.6;font-size:12px",
+              `  ${entry.songTitle ?? "곡 한정"}${where}`
+            )
           );
         }
         word.addEventListener("click", () => {
           context.value = entry.start === 0 && entry.end === entry.match.length ? "" : entry.match;
           target.value = entry.match.slice(entry.start, entry.end);
           reading.value = entry.reading;
-          edited = entry.songId
-            ? { id: entry.songId, title: entry.songTitle ?? entry.songId }
-            : undefined;
-          only.box.disabled = !(edited ?? song);
-          only.box.checked = !!edited;
-          only.label.lastElementChild.textContent = `이 곡 한정 (${(edited ?? song)?.title ?? "재생 중인 곡 없음"})`;
+          edited = entry;
+          scope.set({
+            song: editedSong(),
+            hasSpot: !!entry.spot,
+            onlySong: !!entry.songId,
+            onlyPart: !!entry.spot,
+          });
           reading.focus();
         });
         const remove = button(document, "삭제");
@@ -267,7 +345,9 @@ export function openExceptions(document: Document): void {
       context.value,
       target.value,
       reading.value,
-      only.box.checked ? (edited ?? song) : undefined
+      scope.song.checked ? editedSong() : undefined,
+      // A place belongs to the word it was picked on.
+      scope.part.checked && edited?.match === target.value.trim() ? edited.spot : undefined
     );
     if (!entry) {
       status.textContent = "대상은 문맥에 포함되어야 하고 읽기는 비울 수 없습니다.";
@@ -276,10 +356,7 @@ export function openExceptions(document: Document): void {
     status.textContent = "";
     updateExceptions((store) => withEntry(store, entry));
     context.value = target.value = reading.value = "";
-    edited = undefined;
-    only.box.checked = false;
-    only.box.disabled = !song;
-    only.label.lastElementChild.textContent = `이 곡 한정 (${song?.title ?? "재생 중인 곡 없음"})`;
+    reset();
     render();
   };
   const addButton = button(document, "추가 / 수정", true);
@@ -344,13 +421,14 @@ export function openExceptions(document: Document): void {
     search,
     list,
     row(document, context, target, reading, addButton),
-    only.label,
+    ...scope.elements,
     make(document, "small", "opacity:.7", HINT),
     row(document, importFile, importText, copy, done),
     pasted,
     file,
     status
   );
+  reset();
   render();
 }
 
@@ -391,7 +469,16 @@ function edit(event: Event, document: Document, ruby: HTMLElement | undefined): 
   event.stopPropagation();
   document.defaultView.getSelection()?.removeAllRanges();
   const line = ruby.closest<HTMLElement>(".line");
-  openEditor(document, ruby.dataset.surface, ruby.dataset.reading ?? "", line && songOfLine(line));
+  const position = line ? positionOfLine(line) : undefined;
+  openEditor(
+    document,
+    ruby.dataset.surface,
+    ruby.dataset.reading ?? "",
+    line && songOfLine(line),
+    position === undefined
+      ? undefined
+      : spotOf(readLine(line).text, position, Number(ruby.dataset.start))
+  );
 }
 
 /**

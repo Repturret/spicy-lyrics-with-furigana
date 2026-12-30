@@ -6,6 +6,7 @@ import {
   buildReadingEntry,
   emptyStore,
   parseExport,
+  spotOf,
   withEntry,
 } from "./exceptions.ts";
 import { mergeRuns } from "./merge.ts";
@@ -167,6 +168,29 @@ describe("the user's exceptions", () => {
       songId: song.id,
       songTitle: "A",
     });
+  });
+
+  test("made for one place apply only to that word, on that line, in that song", () => {
+    const song = { id: "spotify:track:a", title: "A" };
+    const line = "私が 私を";
+    // The second 私 of the line at position 3.
+    const spot = spotOf(line, 3, 3);
+    const saved = [
+      buildReadingEntry("", "私", "ぼく", song),
+      buildReadingEntry("", "私", "あたし", song, spot),
+    ].reduce(withEntry, emptyStore());
+    const read = (text: string, at: number, id = song.id) =>
+      show(text, applyExceptions(text, [], saved, id, at));
+    expect(read(line, 3)).toEqual(["私:ぼく", "私:あたし"]);
+    // Spacing may differ between renderings; the place is the same.
+    expect(read("私が私を", 3)).toEqual(["私:ぼく", "私:あたし"]);
+    // The same line further on in the song.
+    expect(read(line, 7)).toEqual(["私:ぼく", "私:ぼく"]);
+    expect(read(line, 3, "spotify:track:b")).toEqual([]);
+    expect(parseExport(JSON.stringify(saved)).reading.map((entry) => entry.spot)).toEqual([
+      undefined,
+      spot,
+    ]);
   });
 
   test("read an exported file, and reject one that is not", () => {

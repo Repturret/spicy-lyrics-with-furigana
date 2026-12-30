@@ -65,7 +65,7 @@ type Portion = {
   from: number;
   to: number;
   reading: string;
-  run: { surface: string; reading: string };
+  run: { surface: string; reading: string; start: number };
 };
 
 function portionsByPart({ parts, text }: LineView, runs: KanjiRun[]): Portion[][] {
@@ -88,7 +88,11 @@ function portionsByPart({ parts, text }: LineView, runs: KanjiRun[]): Portion[][
         from: slice.from,
         to: slice.to,
         reading: shares[i],
-        run: { surface: text.slice(run.start, run.end), reading: run.reading },
+        run: {
+          surface: text.slice(run.start, run.end),
+          reading: run.reading,
+          start: run.start,
+        },
       });
     });
   }
@@ -111,6 +115,7 @@ function fill(element: HTMLElement, text: string, portions: Portion[]): void {
     // For editing: a reading shared over several elements is corrected as the one word it is.
     ruby.dataset.surface = run.surface;
     ruby.dataset.reading = run.reading;
+    ruby.dataset.start = String(run.start);
     const rt = document.createElement("rt");
     rt.textContent = reading;
     ruby.append(text.slice(from, to), rt);
