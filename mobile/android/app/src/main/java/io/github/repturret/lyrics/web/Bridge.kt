@@ -1,0 +1,76 @@
+package io.github.repturret.lyrics.web
+
+import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.os.SystemClock
+import android.provider.Settings
+import android.webkit.JavascriptInterface
+import io.github.repturret.lyrics.playback.Playback
+import io.github.repturret.lyrics.playback.SpotifySession
+import io.github.repturret.lyrics.playback.Track
+import io.github.repturret.lyrics.playback.isListenerEnabled
+import io.github.repturret.lyrics.playback.positionAt
+import io.github.repturret.lyrics.playback.songUri
+import org.json.JSONObject
+
+/** What the page is told about the player. */
+fun stateJson(access: Boolean, track: Track?, playback: Playback?, nowMs: Long): String {
+    val song =
+        track?.let {
+            JSONObject()
+                .put("title", it.title)
+                .put("artist", it.artist)
+                .put("album", it.album)
+                .put("durationMs", it.durationMs)
+                .put("uri", songUri(it) ?: JSONObject.NULL)
+        }
+    return JSONObject()
+        .put("access", access)
+        .put("track", song ?: JSONObject.NULL)
+        .put(
+            "positionMs",
+            playback?.let { positionAt(it, nowMs, track?.durationMs ?: 0) } ?: 0L,
+        )
+        .put("playing", playback?.playing == true)
+        .toString()
+}
+
+/** The `Android` object of the page. Its methods are called off the main thread. */
+class Bridge(private val activity: Activity, private val session: SpotifySession) {
+    fun hasAccess(): Boolean =
+        isListenerEnabled(
+            Settings.Secure.getString(activity.contentResolver, "enabled_notification_listeners"),
+            activity.packageName,
+        )
+
+    @JavascriptInterface
+    fun state(): String =
+        stateJson(hasAccess(), session.track(), session.playback(), SystemClock.elapsedRealtime())
+
+    @JavascriptInterface fun playPause() = session.playPause()
+
+    @JavascriptInterface fun next() = session.next()
+
+    @JavascriptInterface fun previous() = session.previous()
+
+    // A number from a page arrives as a double.
+    @JavascriptInterface fun seekTo(ms: Double) = session.seekTo(ms.toLong())
+
+    @JavascriptInterface
+    fun openAccessSettings() {
+        activity.runOnUiThread {
+            activity.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+    }
+
+    @JavascriptInterface
+    fun copy(text: String) {
+        activity.runOnUiThread {
+            activity
+                .getSystemService(ClipboardManager::class.java)
+                .setPrimaryClip(ClipData.newPlainText("후리가나 가사", text))
+        }
+    }
+}

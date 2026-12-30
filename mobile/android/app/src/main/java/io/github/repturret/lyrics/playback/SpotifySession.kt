@@ -13,7 +13,8 @@ private const val SPOTIFY = "com.spotify.music"
 class SpotifySession(context: Context, private val onChange: () -> Unit) {
     private val manager = context.getSystemService(MediaSessionManager::class.java)
     private val listener = ComponentName(context, ListenerService::class.java)
-    private var controller: MediaController? = null
+    // Also read by calls from the page, which arrive on another thread.
+    @Volatile private var controller: MediaController? = null
     private var started = false
 
     private val sessionsChanged =

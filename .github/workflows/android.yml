@@ -1,4 +1,4 @@
-name: Android test app
+name: Android app
 
 on:
   workflow_dispatch:
@@ -21,15 +21,22 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Test and build
+      - uses: oven-sh/setup-bun@v2
+      - name: Test and build the screen
+        working-directory: mobile/web
+        run: |
+          bun install --frozen-lockfile
+          bun test src
+          bun run build
+      - name: Test and build the app
         working-directory: mobile/android
         run: ./gradlew --console=plain testDebugUnitTest assembleDebug
       - name: Release the APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk lyrics-probe.apk
-          gh release create "probe-${{ github.run_number }}" lyrics-probe.apk \
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk lyrics.apk
+          gh release create "app-${{ github.run_number }}" lyrics.apk \
             --prerelease --target "$GITHUB_SHA" \
-            --title "가사 시험 앱 ${{ github.run_number }}" \
+            --title "후리가나 가사 ${{ github.run_number }}" \
             --notes "설치와 확인 방법: mobile/README.md"
