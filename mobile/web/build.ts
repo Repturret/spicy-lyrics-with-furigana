@@ -53,9 +53,11 @@ ${style}</style>
 <div id="message"></div>
 </main>
 <footer>
+<button id="furigana" class="switch" type="button" aria-pressed="true">후리가나</button>
 <button id="previous" type="button" aria-label="이전 곡">${icon("", "M6 5h2v14H6zM20 5v14L9 12z")}</button>
 <button id="play" type="button" aria-label="재생 또는 일시정지">${icon("start", "M7 4l13 8-13 8z")}${icon("pause", "M6 5h4v14H6zM14 5h4v14h-4z")}</button>
 <button id="next" type="button" aria-label="다음 곡">${icon("", "M16 5h2v14h-2zM4 5l11 7-11 7z")}</button>
+<button id="translation" class="switch" type="button" aria-pressed="true">번역</button>
 </footer>
 <div id="toast" role="status" hidden></div>
 <div id="sheet" hidden></div>

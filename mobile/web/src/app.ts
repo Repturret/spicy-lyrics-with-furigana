@@ -7,10 +7,10 @@ import { romanizeLines } from "../../../src/utils/Lyrics/Furigana/romaji.ts";
 import { bridge, type State, type Track } from "./bridge.ts";
 import { type Choice, loadChoice, saveChoice } from "./choice.ts";
 import { type Candidate, findLyrics, linesOf } from "./find.ts";
-import { currentIndex } from "./follow.ts";
+import { currentIndex, scrollTarget, usualHeight } from "./follow.ts";
 import type { Line } from "./lrc.ts";
 import { loadExceptions, runsFor } from "./reading.ts";
-import { furiganaOn, settingsScreen } from "./settings-screen.ts";
+import { furiganaOn, setFurigana, setTranslation, settingsScreen } from "./settings-screen.ts";
 import { loadTokenizer } from "./tokenizer.ts";
 import { translateLines } from "./translating.ts";
 import { button, describe, isJapanese, make, renderLines, setReadings } from "./view.ts";
@@ -46,6 +46,10 @@ let heldUntil = 0;
 let soon: HTMLElement | undefined;
 let silentSince = 0;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+// Whether this drawing of the lyrics has been asked for its readings and translation yet: what is
+// switched off is not fetched, and what was fetched is only hidden.
+let reading = false;
+let translating = false;
 
 const choiceKey = (song: Track): string => song.uri ?? `${song.title}\n${song.artist}`;
 
@@ -72,6 +76,7 @@ function clearLyrics(): void {
   lines = [];
   elements = [];
   current = followedAt = -1;
+  reading = translating = false;
   lyrics.replaceChildren();
 }
 
@@ -132,13 +137,28 @@ function show(candidate: Candidate): void {
   message.hidden = true;
   lyrics.hidden = false;
   lyrics.scrollTop = 0;
-  void annotate();
-  void translate();
+  applySwitches();
+}
+
+/** Shows or hides readings and translations as the switches stand, fetching what is missing. */
+function applySwitches(): void {
+  const furigana = furiganaOn();
+  const translation = loadSettings().enabled;
+  element("furigana").setAttribute("aria-pressed", String(furigana));
+  element("translation").setAttribute("aria-pressed", String(translation));
+  lyrics.classList.toggle("no-furigana", !furigana);
+  lyrics.classList.toggle("no-translation", !translation);
+  // The lines change height, so the current one has to be placed again.
+  followedAt = -1;
+  if (lines.length === 0) return;
+  if (furigana && !reading) void annotate();
+  if (translation && !translating) void translate();
 }
 
 async function annotate(): Promise<void> {
   // Kanji alone could be Chinese: only a song with kana in it is read as Japanese.
-  if (!furiganaOn() || !isJapanese(lines)) return;
+  if (!isJapanese(lines)) return;
+  reading = true;
   const mine = drawings;
   const song = track;
   const kanji = [...new Set(lines.map((line) => line.text).filter((text) => KANJI_RE.test(text)))];
@@ -190,11 +210,16 @@ async function annotate(): Promise<void> {
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
 
 async function translate(): Promise<void> {
-  const settings = loadSettings();
-  if (!settings.enabled) return;
+  translating = true;
   const mine = drawings;
   await settle();
   if (mine !== drawings) return;
+  const settings = loadSettings();
+  // Switched off again while waiting: nothing is sent.
+  if (!settings.enabled) {
+    translating = false;
+    return;
+  }
   const stale = () => mine !== drawings;
   try {
     await translateLines(
@@ -230,8 +255,21 @@ function highlight(positionMs: number): void {
     soon = next;
   }
   if (current === followedAt || Date.now() < heldUntil) return;
-  elements[current]?.scrollIntoView({ block: "center", behavior: "smooth" });
+  place(elements[current]);
   followedAt = current;
+}
+
+/** Scrolls the current line into its place; before the first line, to the top. */
+function place(line: HTMLElement | undefined): void {
+  const top = line
+    ? scrollTarget(
+        line.offsetTop,
+        line.offsetHeight,
+        lyrics.clientHeight,
+        usualHeight(elements.map((other) => other.offsetHeight))
+      )
+    : 0;
+  lyrics.scrollTo({ top, behavior: "smooth" });
 }
 
 function tick(): void {
@@ -331,8 +369,14 @@ function openSettings(): void {
     const shown = candidates.find((c) => c.id === shownId);
     // Lyrics that are on screen are drawn again under the new settings.
     if (shown && lines.length > 0) show(shown);
+    else applySwitches();
   };
   openSheetWith("settings", settingsScreen(redraw, () => closeSheet()));
+}
+
+function flip(set: (on: boolean) => void, on: boolean): void {
+  set(!on);
+  applySwitches();
 }
 
 // The app's back key closes what is open before it leaves.
@@ -340,6 +384,8 @@ function openSettings(): void {
 
 element("choose").addEventListener("click", () => track && openSheet());
 element("settings").addEventListener("click", openSettings);
+element("furigana").addEventListener("click", () => flip(setFurigana, furiganaOn()));
+element("translation").addEventListener("click", () => flip(setTranslation, loadSettings().enabled));
 element("previous").addEventListener("click", () => bridge().previous());
 element("play").addEventListener("click", () => bridge().playPause());
 element("next").addEventListener("click", () => bridge().next());
@@ -355,5 +401,6 @@ for (const event of ["touchstart", "touchmove", "wheel"]) {
   );
 }
 
+applySwitches();
 setInterval(tick, TICK_MS);
 tick();

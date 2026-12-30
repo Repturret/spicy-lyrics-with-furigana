@@ -81,8 +81,9 @@ main {
 
 #lyrics {
   overflow-y: auto;
-  /* Room for the first and last lines to sit in the middle. */
-  padding: 38vh 20px;
+  position: relative;
+  /* The first line starts at the top; the room below lets the last one reach its place. */
+  padding: 8px 20px 70vh;
   scrollbar-width: none;
 }
 
@@ -160,9 +161,9 @@ rt {
 
 footer {
   display: flex;
-  justify-content: center;
-  gap: 36px;
-  padding: 10px 0 16px;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 10px 8px 16px;
 }
 
 footer button {
@@ -175,6 +176,29 @@ footer button {
 
 footer button:active {
   background: var(--raised);
+}
+
+footer .switch {
+  width: 60px;
+  height: 34px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+footer .switch[aria-pressed="true"],
+footer .switch[aria-pressed="true"]:active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.no-furigana rt,
+.no-translation .SL_Translation {
+  display: none;
 }
 
 footer svg {

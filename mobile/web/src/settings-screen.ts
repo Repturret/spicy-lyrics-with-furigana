@@ -12,6 +12,12 @@ const FURIGANA_KEY = "SpicyFurigana:enabled";
 
 export const furiganaOn = (): boolean => localStorage.getItem(FURIGANA_KEY) !== "off";
 
+export const setFurigana = (on: boolean): void =>
+  localStorage.setItem(FURIGANA_KEY, on ? "on" : "off");
+
+export const setTranslation = (on: boolean): void =>
+  saveSettings({ ...loadSettings(), enabled: on });
+
 const LANGUAGES: [string, string][] = [
   ["ko", "한국어"],
   ["en", "영어"],
@@ -119,7 +125,7 @@ export function settingsScreen(saved: () => void, close: () => void): HTMLElemen
   const status = make("p", "status");
   const save = () => {
     keep();
-    localStorage.setItem(FURIGANA_KEY, furigana.box.checked ? "on" : "off");
+    setFurigana(furigana.box.checked);
     saveSettings({
       ...settings,
       enabled: translation.box.checked,
