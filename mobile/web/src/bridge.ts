@@ -9,6 +9,10 @@ export interface Bridge {
   copy(text: string): void;
   /** Whether the screen comes up over the lock screen. An older app cannot. */
   showWhenLocked?(on: boolean): void;
+  /** Where the user lets the app come up by itself. An older app does not ask. */
+  openOverlaySettings?(): void;
+  /** Colours the system's bars around the page to match it. */
+  setLightTheme?(light: boolean): void;
 }
 
 export type Track = {
@@ -27,6 +31,8 @@ export type State = {
   playing: boolean;
   /** Whether the phone is showing its lock screen. An older app does not say. */
   locked?: boolean;
+  /** Whether the app may bring itself back over the lock screen. */
+  overlay?: boolean;
 };
 
 export const bridge = (): Bridge => (window as unknown as { Android: Bridge }).Android;

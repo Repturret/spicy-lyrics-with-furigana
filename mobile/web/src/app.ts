@@ -16,6 +16,7 @@ import type { Line } from "./lrc.ts";
 import { onLongPress } from "./longpress.ts";
 import { runsFor } from "./reading.ts";
 import {
+  applyTheme,
   furiganaOn,
   isCurrentApp,
   lineHeightSetting,
@@ -312,6 +313,7 @@ function tick(): void {
   locked = !!state.locked;
   // Over the lock screen there is the song to see and control, and nothing to change.
   document.body.classList.toggle("locked", locked);
+  document.body.classList.toggle("overlay-allowed", !!state.overlay);
   showTime(state.positionMs, state.access ? (state.track?.durationMs ?? 0) : 0);
   if (!state.access) {
     return rest(
@@ -473,6 +475,7 @@ for (const event of ["touchstart", "touchmove", "wheel"]) {
   );
 }
 
+applyTheme();
 bridge().showWhenLocked?.(overLockOn());
 applySwitches();
 setInterval(tick, TICK_MS);

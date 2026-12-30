@@ -1,12 +1,15 @@
 package io.github.repturret.lyrics
 
 import android.app.Activity
+import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.view.View
 import android.view.WindowManager
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -16,9 +19,12 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import io.github.repturret.lyrics.playback.SpotifySession
+import io.github.repturret.lyrics.playback.lastScreen
 import io.github.repturret.lyrics.web.AppPage
 import io.github.repturret.lyrics.web.Bridge
 import io.github.repturret.lyrics.web.applyShowWhenLocked
+import io.github.repturret.lyrics.web.applyTheme
+import io.github.repturret.lyrics.web.isLight
 import io.github.repturret.lyrics.web.showsWhenLocked
 import java.io.ByteArrayInputStream
 import kotlin.concurrent.thread
@@ -45,11 +51,11 @@ class LyricsActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         applyShowWhenLocked(this, showsWhenLocked(this))
         session = SpotifySession(this) {}
-        bridge = Bridge(this, session)
+        val behind = mutableListOf<View>()
+        bridge = Bridge(this, session) { light -> applyTheme(this, light, behind) }
 
         web =
             WebView(this).apply {
-                setBackgroundColor(getColor(R.color.ground))
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 webViewClient = pageClient
@@ -57,13 +63,14 @@ class LyricsActivity : Activity() {
                 addJavascriptInterface(bridge, "Android")
             }
         // Keeps the page clear of the status and navigation bars.
-        setContentView(
+        val frame =
             FrameLayout(this).apply {
                 fitsSystemWindows = true
-                setBackgroundColor(getColor(R.color.ground))
                 addView(web)
             }
-        )
+        setContentView(frame)
+        behind += listOf(web, frame)
+        applyTheme(this, isLight(this), behind)
 
         val source = AppPage(applicationContext)
         val open = Runnable { open(source) }
@@ -134,6 +141,7 @@ class LyricsActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        lastScreen.shown()
         web.onResume()
         web.resumeTimers()
     }
@@ -145,6 +153,8 @@ class LyricsActivity : Activity() {
 
     // Stopped with visibility, not focus, so it keeps running beside Spotify in split screen.
     override fun onStop() {
+        val screenOn = getSystemService(PowerManager::class.java).isInteractive
+        lastScreen.hidden(inUse = screenOn && !isLocked())
         session.stop()
         web.onPause()
         web.pauseTimers()
@@ -158,11 +168,16 @@ class LyricsActivity : Activity() {
         super.onDestroy()
     }
 
+    private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
     // The page closes what it has open first.
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         web.evaluateJavascript("!!(window.onBack && window.onBack())") { handled ->
-            if (handled != "true") finish()
+            // Over the lock screen it is only put aside, ready to come back without loading again.
+            if (handled != "true") {
+                if (isLocked()) moveTaskToBack(true) else finish()
+            }
         }
     }
 }

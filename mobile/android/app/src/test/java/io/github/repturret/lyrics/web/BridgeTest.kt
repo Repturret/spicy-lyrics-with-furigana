@@ -47,4 +47,9 @@ class BridgeTest {
         assertTrue(keepScreenOn(locked = true, playing = true))
         assertFalse(keepScreenOn(locked = true, playing = false))
     }
+
+    @Test fun saysWhetherItMayComeUpByItself() {
+        assertFalse(JSONObject(stateJson(true, null, null, 0)).getBoolean("overlay"))
+        assertTrue(JSONObject(stateJson(true, null, null, 0, overlay = true)).getBoolean("overlay"))
+    }
 }

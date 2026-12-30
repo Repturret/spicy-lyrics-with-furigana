@@ -21,6 +21,16 @@ const LOCK_KEY = "lyrics:overLock";
 
 export const overLockOn = (): boolean => localStorage.getItem(LOCK_KEY) !== "off";
 
+const THEME_KEY = "lyrics:theme";
+
+export const lightOn = (): boolean => localStorage.getItem(THEME_KEY) === "light";
+
+export function applyTheme(): void {
+  const light = lightOn();
+  document.documentElement.classList.toggle("light", light);
+  bridge().setLightTheme?.(light);
+}
+
 /** An app from before this cannot come up over the lock screen or start Spotify. */
 export const isCurrentApp = (): boolean => typeof bridge().showWhenLocked === "function";
 
@@ -110,6 +120,24 @@ export function settingsScreen(
     overLockOn(),
     "앱을 켠 채 화면을 껐다 켜면 잠금 해제 없이 가사가 보입니다. 잠금 상태에서는 설정과 읽기 수정을 쓸 수 없습니다."
   );
+  const theme = select(
+    [
+      ["dark", "다크 모드"],
+      ["light", "라이트 모드"],
+    ],
+    lightOn() ? "light" : "dark"
+  );
+  // Which of the two shows follows what the app is allowed, which can change while this is open.
+  const comeBack = make("div", "come-back");
+  comeBack.append(
+    button("닫아도 다시 보이게 허용", () => bridge().openOverlaySettings?.(), "wide ask"),
+    make(
+      "p",
+      "hint ask",
+      "잠금 화면에서 뒤로 가기나 홈으로 닫은 뒤 화면을 다시 켜도 가사를 보려면 필요합니다. 「다른 앱 위에 표시」를 허용하면 되고, 다른 앱 위에 그리지는 않습니다."
+    ),
+    make("p", "hint granted", "잠금 화면에서 닫아도, 잠금을 풀기 전까지는 다시 보입니다.")
+  );
   const height = input("range");
   height.min = String(HEIGHT.min);
   height.max = String(HEIGHT.max);
@@ -161,6 +189,8 @@ export function settingsScreen(
     localStorage.setItem(HEIGHT_KEY, height.value);
     localStorage.setItem(LOCK_KEY, overLock.box.checked ? "on" : "off");
     bridge().showWhenLocked?.(overLock.box.checked);
+    localStorage.setItem(THEME_KEY, theme.value);
+    applyTheme();
     saveSettings({
       ...settings,
       enabled: translation.box.checked,
@@ -176,8 +206,10 @@ export function settingsScreen(
 
   const form = make("div", "form");
   form.append(
+    field("화면 테마", theme),
     heightField,
     ...(isCurrentApp() ? [overLock.wrap] : []),
+    ...(typeof bridge().openOverlaySettings === "function" ? [comeBack] : []),
     furigana.wrap,
     translation.wrap,
     field("번역 언어", target),

@@ -2,6 +2,7 @@
 <resources>
     <!-- The same ground as the lyrics screen. -->
     <color name="ground">#101014</color>
+    <color name="ground_light">#f7f7f9</color>
 
     <style name="Lyrics" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>

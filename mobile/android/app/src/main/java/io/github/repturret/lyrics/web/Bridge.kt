@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
 import android.os.SystemClock
 import android.provider.Settings
 import android.webkit.JavascriptInterface
@@ -24,6 +25,7 @@ fun stateJson(
     playback: Playback?,
     nowMs: Long,
     locked: Boolean = false,
+    overlay: Boolean = false,
 ): String {
     val song =
         track?.let {
@@ -43,11 +45,16 @@ fun stateJson(
         )
         .put("playing", playback?.playing == true)
         .put("locked", locked)
+        .put("overlay", overlay)
         .toString()
 }
 
 /** The `Android` object of the page. Its methods are called off the main thread. */
-class Bridge(private val activity: Activity, private val session: SpotifySession) {
+class Bridge(
+    private val activity: Activity,
+    private val session: SpotifySession,
+    private val themed: (light: Boolean) -> Unit = {},
+) {
     private val keyguard = activity.getSystemService(KeyguardManager::class.java)
     private val resumer = Resumer(activity)
     @Volatile private var keptOn = true
@@ -69,8 +76,31 @@ class Bridge(private val activity: Activity, private val session: SpotifySession
             activity.runOnUiThread { applyKeepScreenOn(activity, on) }
         }
         return stateJson(
-            hasAccess(), session.track(), playback, SystemClock.elapsedRealtime(), locked,
+            hasAccess(),
+            session.track(),
+            playback,
+            SystemClock.elapsedRealtime(),
+            locked,
+            Settings.canDrawOverlays(activity),
         )
+    }
+
+    @JavascriptInterface
+    fun openOverlaySettings() {
+        activity.runOnUiThread {
+            activity.startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:${activity.packageName}"),
+                )
+            )
+        }
+    }
+
+    @JavascriptInterface
+    fun setLightTheme(light: Boolean) {
+        rememberLight(activity, light)
+        activity.runOnUiThread { themed(light) }
     }
 
     @JavascriptInterface
