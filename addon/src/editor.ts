@@ -10,7 +10,7 @@ import {
 import { getExceptions, updateExceptions } from "./exceptions.ts";
 
 /**
- * Correcting readings: double-click one in the lyrics, or manage the list from the profile menu.
+ * Correcting readings: right-click one in the lyrics, or manage the list from the profile menu.
  * The dialogs are the add-on's own, placed in whichever window asked, so they show over fullscreen
  * and in popup lyrics.
  */
@@ -95,7 +95,7 @@ function row(document: Document, ...children: HTMLElement[]): HTMLElement {
 const same = (entry: ReadingException, surface: string) =>
   entry.match === surface && entry.start === 0 && entry.end === surface.length && !entry.songId;
 
-/** The dialog for the reading that was double-clicked. */
+/** The dialog for one reading picked in the lyrics. */
 function openEditor(document: Document, surface: string, reading: string): void {
   const { panel, close } = openDialog(document, `읽기 수정: ${surface}`, 420);
   const value = input(document, "읽기 (히라가나)", reading);
@@ -199,7 +199,7 @@ export function openExceptions(document: Document): void {
     );
     if (entries.length === 0) {
       list.append(
-        make(document, "div", "opacity:.7", "예외가 없습니다. 가사의 후리가나를 더블클릭해도 추가할 수 있습니다.")
+        make(document, "div", "opacity:.7", "예외가 없습니다. 가사의 후리가나를 오른쪽 클릭해도 추가할 수 있습니다.")
       );
     }
   };
@@ -287,18 +287,76 @@ export function openExceptions(document: Document): void {
   render();
 }
 
-/** Makes readings in a window's lyrics open the editor on a double-click. */
+const LYRICS = "#SpicyLyricsPage .LyricsContent";
+// Readings are small: a press just beside one still counts.
+const SLACK = 4;
+
+const distance = (box: DOMRect, x: number, y: number): number =>
+  Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom));
+
+/**
+ * The reading under the pointer. Judged by position, not by which element the event landed on:
+ * the lyrics extension's own boxes and effects can take the event in the reading's place.
+ */
+function readingAt(document: Document, x: number, y: number): HTMLElement | undefined {
+  for (const rt of document.querySelectorAll<HTMLElement>(`${LYRICS} .line rt`)) {
+    if (distance(rt.getBoundingClientRect(), x, y) <= SLACK) return rt.parentElement;
+  }
+  return undefined;
+}
+
+/** The reading closest to the pointer in the line that was pressed. */
+function nearestReading(line: Element, x: number, y: number): HTMLElement | undefined {
+  const measured = [...line.querySelectorAll<HTMLElement>("rt")].map((rt) => ({
+    ruby: rt.parentElement,
+    // The reading together with the kanji under it.
+    far: Math.min(
+      distance(rt.getBoundingClientRect(), x, y),
+      distance(rt.parentElement.getBoundingClientRect(), x, y)
+    ),
+  }));
+  return measured.sort((a, b) => a.far - b.far)[0]?.ruby;
+}
+
+function edit(event: Event, document: Document, ruby: HTMLElement | undefined): void {
+  if (!ruby?.dataset.surface) return;
+  event.preventDefault();
+  event.stopPropagation();
+  document.defaultView.getSelection()?.removeAllRanges();
+  openEditor(document, ruby.dataset.surface, ruby.dataset.reading ?? "");
+}
+
+/**
+ * In a window's lyrics: a right-click on a line edits the reading nearest to it, and so does a
+ * double-click on a reading. Listens ahead of the lyrics extension, so a press on a reading does
+ * not also seek.
+ */
 export function attachEditing(document: Document): void {
+  const inLyrics = (event: Event) => !!(event.target as Element).closest?.(LYRICS);
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (inLyrics(event) && readingAt(document, event.clientX, event.clientY)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true
+  );
   document.addEventListener(
     "dblclick",
     (event) => {
-      const target = event.target as Element;
-      const ruby = target.closest?.("#SpicyLyricsPage rt")?.parentElement;
-      if (!ruby?.dataset.surface) return;
-      event.preventDefault();
-      event.stopPropagation();
-      document.defaultView.getSelection()?.removeAllRanges();
-      openEditor(document, ruby.dataset.surface, ruby.dataset.reading ?? "");
+      if (!inLyrics(event)) return;
+      edit(event, document, readingAt(document, event.clientX, event.clientY));
+    },
+    true
+  );
+  document.addEventListener(
+    "contextmenu",
+    (event) => {
+      if (!inLyrics(event)) return;
+      const line = (event.target as Element).closest(".line");
+      if (line) edit(event, document, nearestReading(line, event.clientX, event.clientY));
     },
     true
   );
