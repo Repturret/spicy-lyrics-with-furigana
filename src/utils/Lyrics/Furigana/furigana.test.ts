@@ -113,6 +113,37 @@ describe("cross-check with a romanization", () => {
     ]);
   });
 
+  // A kana word of the line can also occur inside a kanji word's reading: the の of だいのう.
+  describe("a romanization cut at kana inside a word's reading", () => {
+    const noun = (start: number, reading: string) => ({ start, end: start + 2, reading });
+    const merged = (text: string, romaji: string, dictionary: KanjiRun[]) =>
+      show(text, mergeRuns(text, alignKanjiRuns(text, romaji), dictionary));
+
+    test("is cut where the dictionary's word ends", () => {
+      const text = "大脳の意志では";
+      expect(merged(text, "だいのうのいしでは", [noun(0, "だいのう"), noun(3, "いし")])).toEqual([
+        "大脳:だいのう",
+        "意志:いし",
+      ]);
+    });
+
+    test("leaves the next word its own reading from the romanization", () => {
+      const text = "大脳の意志では";
+      expect(merged(text, "だいのうのおもいでは", [noun(0, "だいのう"), noun(3, "いし")])).toEqual([
+        "大脳:だいのう",
+        "意志:おもい",
+      ]);
+    });
+
+    test("is completed when no kanji follows", () => {
+      expect(merged("大脳の", "だいのうの", [noun(0, "だいのう")])).toEqual(["大脳:だいのう"]);
+    });
+
+    test("is not mistaken for a shorter reading that is sung", () => {
+      expect(merged("今日しか", "きょしか", [noun(0, "きょう")])).toEqual(["今日:きょ"]);
+    });
+  });
+
   test("ignores Latin words the line already had", () => {
     const tokens = [{ surface_form: "I feel " }, { surface_form: "上々" }];
     expect(show("I feel 上々", lineReadings("I feel 上々", tokens, "I feel jōjō"))).toEqual([

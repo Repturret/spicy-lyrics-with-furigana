@@ -1,4 +1,4 @@
-import { isKanjiish, KANA_RE, KANJI_RE, LATIN_RE } from "./kana.ts";
+import { isKanjiish, katakanaToHiragana, KANA_RE, KANJI_RE, LATIN_RE } from "./kana.ts";
 import type { KanjiRun } from "./types.ts";
 
 /**
@@ -113,6 +113,38 @@ function cutChains(surface: string, runs: KanjiRun[], kuromojiRuns: KanjiRun[]):
   return chains.flatMap((chain) => (chain.length > 1 ? cutChain(chain, kuromojiRuns) : chain));
 }
 
+/**
+ * The kana of the line are what a romanization's reading is cut at, and one can occur inside a
+ * word's own reading: の in だいのう cuts 大脳の意志 into だい and うのいし. It shows as a reading that
+ * stops short of the dictionary's right where the line's next kana would seem to start. The word is
+ * then read to the end of the dictionary's reading, and the next one gets back what it was given.
+ */
+function cutAfterWords(surface: string, runs: KanjiRun[], kuromojiRuns: KanjiRun[]): KanjiRun[] {
+  const out = [...runs];
+  for (let i = 0; i < out.length; i++) {
+    const run = out[i];
+    const known = readingOf(wordsCovering(run, kuromojiRuns));
+    if (known.length <= run.reading.length) continue;
+    if (!sameReading(known.slice(0, run.reading.length), run.reading)) continue;
+
+    const next = out[i + 1];
+    const gap = surface.slice(run.end, next?.start);
+    const kana = katakanaToHiragana([...gap].filter((ch) => KANA_RE.test(ch)).join(""));
+    const missing = known.slice(run.reading.length);
+    if (!kana || !(missing.startsWith(kana) || kana.startsWith(missing))) continue;
+
+    // Without kanji before the next kana there is no one to take the rest back from.
+    if (next && !KANJI_RE.test(gap)) {
+      const full = run.reading + kana + next.reading;
+      const after = known.length + kana.length;
+      if (full.length <= after || !sameReading(full.slice(0, after), known + kana)) continue;
+      out[i + 1] = { ...next, reading: full.slice(after) };
+    }
+    out[i] = { ...run, reading: known };
+  }
+  return out;
+}
+
 export function mergeRuns(
   surface: string,
   romajiRuns: KanjiRun[],
@@ -121,7 +153,8 @@ export function mergeRuns(
   const out: KanjiRun[] = [];
   const usedK = new Set<KanjiRun>();
 
-  for (const r of cutChains(surface, romajiRuns, kuromojiRuns)) {
+  const cut = cutAfterWords(surface, cutChains(surface, romajiRuns, kuromojiRuns), kuromojiRuns);
+  for (const r of cut) {
     const exact = kuromojiRuns.find((k) => k.start === r.start && k.end === r.end);
     if (exact) {
       usedK.add(exact);
