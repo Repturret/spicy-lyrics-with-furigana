@@ -1,15 +1,19 @@
-# Lyrics Furigana 안드로이드 앱
+# Lyrics Furigana (옮겼습니다)
 
-Spotify 재생을 따라가며 후리가나와 번역이 붙은 가사를 전체 화면으로 보여 주는 안드로이드 앱입니다. 설치와 사용법은 [mobile/README.md](./mobile/README.md)에 있습니다.
+이 저장소에서는 더 이상 개발하지 않습니다.
 
-Spotify 데스크톱용 확장은 [lyrics-furigana](https://github.com/Repturret/lyrics-furigana) 저장소로 옮겼습니다.
-
-## 저장소 구성
-
-| 경로 | 내용 |
+| 찾는 것 | 저장소 |
 | --- | --- |
-| `mobile/` | 안드로이드 앱과 앱이 띄우는 화면 |
-| `lyrics-furigana/` | 확장 저장소(서브모듈). 앱이 후리가나와 번역 코드를 가져다 씁니다 |
+| 안드로이드 앱 | [lyrics-furigana-android](https://github.com/Repturret/lyrics-furigana-android) — [최신 APK](https://github.com/Repturret/lyrics-furigana-android/releases/latest) |
+| Spotify 데스크톱용 확장 | [lyrics-furigana](https://github.com/Repturret/lyrics-furigana) |
+
+이 저장소의 릴리스로 앱을 설치했다면 새 APK를 지우지 말고 덮어 설치하세요. 설정과 읽기 예외가 남습니다.
+
+## 남겨 둔 파일
+
+| 경로 | 쓰는 곳 |
+| --- | --- |
+| `mobile/web/app.html` | 이 저장소의 릴리스로 설치한 앱이 켤 때 받는 화면. 더 바뀌지 않습니다 |
 | `addon/spicy-furigana.js` | 예전 주소로 설치한 확장을 새 저장소로 넘겨 주는 파일 |
 
 저장소의 나머지 부분은 Spicy Lyrics의 소스 코드입니다.
