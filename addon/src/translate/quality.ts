@@ -23,8 +23,9 @@ export function hasTranslationDefect(source: string, translated: string, targetL
   if (looksUntranslated(source, translated, targetLanguage)) return true;
   if (/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/.test(translated)) return true;
   if (/^(ja|zh)/i.test(targetLanguage)) return false;
+  // Kanji counts too: a single word left as it was is still a hole in the line.
   return (
-    /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(translated) &&
+    /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(translated) &&
     /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(source)
   );
 }

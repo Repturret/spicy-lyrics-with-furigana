@@ -5,6 +5,7 @@ import { watchKorean } from "./korean.ts";
 import { addStyles, forEachDocument, onDocument, onLine, watchDocument } from "./lines.ts";
 import { openManager, type Tab, type Toggle } from "./manager.ts";
 import { loadSettings, saveSettings } from "./settings.ts";
+import { watchTiming } from "./timing.ts";
 import { processTranslation, reloadTranslations, TRANSLATION_CSS } from "./translation.ts";
 
 const FURIGANA_KEY = "SpicyFurigana:enabled";
@@ -15,6 +16,24 @@ const NO_BLUR_CLASS = "SL_NoLineBlur";
 const NO_BLUR_CSS = `
 html.${NO_BLUR_CLASS} #SpicyLyricsPage .LyricsContainer .LyricsContent .line {
   --BlurAmount: 0px !important;
+}
+`;
+
+// Background vocals are small and on screen only briefly, so they are drawn brighter than usual.
+// The two renderers dim lines by different variables.
+const BACKGROUND_VOCAL_CSS = `
+#SpicyLyricsPage.SpicyRenderer:not(.BloomRenderer) .LyricsContainer .LyricsContent .line.bg-line {
+  --Vocal-NotSung-opacity: 0.85;
+  --Vocal-Sung-opacity: 0.75;
+}
+#SpicyLyricsPage.SpicyRenderer:not(.BloomRenderer) .LyricsContainer .LyricsContent .line.bg-line .word,
+#SpicyLyricsPage.SpicyRenderer:not(.BloomRenderer) .LyricsContainer .LyricsContent .line.bg-line .letterGroup .letter {
+  --gradient-alpha: 0.9;
+  --gradient-alpha-end: 0.6;
+}
+#SpicyLyricsPage.SpicyRenderer.BloomRenderer .LyricsContainer .LyricsContent .line.bg-line.bg-line {
+  --SLR_Lit: 0.85;
+  --SLR_Unlit: 0.55;
 }
 `;
 
@@ -34,6 +53,7 @@ async function main(): Promise<void> {
   addStyles(furiganaCss as unknown as string);
   addStyles(TRANSLATION_CSS);
   addStyles(NO_BLUR_CSS);
+  addStyles(BACKGROUND_VOCAL_CSS);
   let noBlur = Spicetify.LocalStorage.get(NO_BLUR_KEY) === "on";
   const applyBlur = (target: Document) =>
     target.documentElement.classList.toggle(NO_BLUR_CLASS, noBlur);
@@ -82,6 +102,7 @@ async function main(): Promise<void> {
   onLine(processTranslation);
   onDocument((target) => attachEditing(target, (from) => open(from, "exceptions")));
   watchDocument(document);
+  watchTiming();
 
   // Popup lyrics live in a window of their own.
   const popup = (window as any).documentPictureInPicture;

@@ -168,12 +168,22 @@ export async function translateSong(
     ])
   );
   const cached = readCache()[key];
-  if (cached?.lines.length === lines.length) {
+  const defective = (translation: string | null, i: number) =>
+    !!translation && hasTranslationDefect(lines[i], translation, settings.target);
+  // A model's song stored with source text left in it is worth asking for again. Google's would
+  // only come back the same.
+  if (cached?.lines.length === lines.length && !(config && cached.lines.some(defective))) {
     cached.lines.forEach((translation, i) => translation && show(i, translation));
     return;
   }
 
   const google = await translateWithGoogle(lines, settings.target);
+  // A word left untranslated among the other lines often goes through when its line is alone.
+  for (let i = 0; i < lines.length; i++) {
+    if (!defective(google[i], i)) continue;
+    const [alone] = await translateWithGoogle([lines[i]], settings.target);
+    if (alone && !defective(alone, i)) google[i] = alone;
+  }
   google.forEach((translation, i) => translation && emit(i, translation));
 
   if (!config) {

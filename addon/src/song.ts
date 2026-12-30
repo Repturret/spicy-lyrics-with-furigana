@@ -5,14 +5,19 @@ import { joinPieces } from "../../src/utils/Lyrics/Furigana/ruby.ts";
  * near the playing one are on screen, and a translation reads better with all of them.
  */
 
-export type SongLine = { text: string; romanized: string };
+/** `start` is when the line begins, in milliseconds; lyrics without timing have none. */
+export type SongLine = { text: string; romanized: string; start?: number };
 
 const CACHE_PREFIX = "SpicyLyrics_LyricsStore";
+
+const milliseconds = (seconds: unknown): number | undefined =>
+  typeof seconds === "number" ? seconds * 1000 : undefined;
 
 const clean = (text: unknown): string =>
   typeof text === "string" ? text.replace(/[\u200B-\u200D\uFEFF]/g, "") : "";
 
-function fromSyllables(syllables: any[] = []): SongLine {
+function fromSyllables(group: any): SongLine {
+  const syllables: any[] = group?.Syllables ?? [];
   const pieces = (pick: (syllable: any) => unknown) =>
     syllables.map((syllable, i) => ({
       text: clean(pick(syllable)),
@@ -21,12 +26,14 @@ function fromSyllables(syllables: any[] = []): SongLine {
   return {
     text: joinPieces(pieces((s) => s.Text)).text.trim(),
     romanized: joinPieces(pieces((s) => s.TransliteratedText ?? s.Text)).text.trim(),
+    start: milliseconds(group?.StartTime ?? syllables[0]?.StartTime),
   };
 }
 
 const fromLine = (line: any): SongLine => ({
   text: clean(line.Text).trim(),
   romanized: clean(line.TransliteratedText ?? line.Text).trim(),
+  start: milliseconds(line.StartTime),
 });
 
 export function songLines(lyrics: any): SongLine[] {
@@ -39,8 +46,8 @@ export function songLines(lyrics: any): SongLine[] {
     lines = (lyrics.Content ?? [])
       .filter((group: any) => group.Type === "Vocal")
       .flatMap((group: any) => [
-        fromSyllables(group.Lead?.Syllables),
-        ...(group.Background ?? []).map((background: any) => fromSyllables(background?.Syllables)),
+        fromSyllables(group.Lead),
+        ...(group.Background ?? []).map(fromSyllables),
       ]);
   }
   return lines.filter((line) => line.text);

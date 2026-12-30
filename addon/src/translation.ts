@@ -2,6 +2,7 @@ import { readLine } from "../../src/utils/Lyrics/Furigana/ruby.ts";
 import { rescan, SONG } from "./lines.ts";
 import { loadSettings } from "./settings.ts";
 import { cachedSong, keyOf } from "./song.ts";
+import { SOON_CLASS } from "./timing.ts";
 import { translateSong } from "./translate/pipeline.ts";
 
 /** A translation row under each lyric line. */
@@ -20,17 +21,28 @@ export const TRANSLATION_CSS = `
   line-height: 1.3;
   letter-spacing: 0;
   margin: 0.15em 0 0.3em;
-  opacity: 0.8;
+  /* Dim until its line: fading out as the song moves on. */
+  opacity: 0.35;
+  transition: opacity 0.6s ease;
   direction: ltr;
   text-align: start;
   word-break: keep-all;
   overflow-wrap: anywhere;
   -webkit-text-fill-color: transparent;
   background-image: none;
-  text-shadow: 0 0 var(--BlurAmount, 0) rgba(255, 255, 255, var(--gradient-alpha-end));
+  text-shadow: 0 0 var(--BlurAmount, 0) #fff;
 }
-#SpicyLyricsPage .LyricsContainer .LyricsContent .line:is(.Active, .Sung, .static) .${ROW_CLASS} {
-  text-shadow: 0 0 var(--BlurAmount, 0) rgba(255, 255, 255, var(--gradient-alpha));
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line .${ROW_CLASS}.${SOON_CLASS},
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line:is(.Active, .static) .${ROW_CLASS} {
+  opacity: 0.85;
+  transition: opacity 0.5s ease-in-out;
+}
+/* A background vocal is small and short-lived: it needs to be easier to read. */
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line.bg-line .${ROW_CLASS} {
+  opacity: 0.75;
+}
+#SpicyLyricsPage .LyricsContainer .LyricsContent .line.bg-line.Active .${ROW_CLASS} {
+  opacity: 0.95;
 }
 #SpicyLyricsPage .LyricsContainer .LyricsContent .line:is(.OppositeAligned, .rtl) .${ROW_CLASS} {
   text-align: right;
