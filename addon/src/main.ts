@@ -1,7 +1,7 @@
 import furiganaCss from "../../src/css/Lyrics/Furigana.css";
 import { attachEditing } from "./editor.ts";
 import { processFurigana, prune, reloadReadings, setFurigana } from "./furigana.ts";
-import { language, t } from "./i18n.ts";
+import { APP_NAME, language } from "./i18n.ts";
 import { watchKorean } from "./korean.ts";
 import { addStyles, forEachDocument, onDocument, onLine, watchDocument } from "./lines.ts";
 import { openManager, type Tab, type Toggle } from "./manager.ts";
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
   };
 
   // One entry in the profile menu; everything else is inside the window it opens.
-  const entry = new Spicetify.Menu.Item(t("app.title"), false, () => open(document));
+  const entry = new Spicetify.Menu.Item(APP_NAME, false, () => open(document));
   function open(target: Document, tab: Tab = "general"): void {
     openManager(target, tab, {
       toggles,
@@ -133,8 +133,6 @@ async function main(): Promise<void> {
       onLanguage: () => {
         const before = loadSettings().target;
         setDefaultTarget(language());
-        // The label is what the item draws as its children; the declared setName does not exist.
-        (entry as unknown as { children: string }).children = t("app.title");
         applyKorean();
         if (loadSettings().target !== before) reloadTranslations();
       },

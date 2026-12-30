@@ -56,9 +56,9 @@
   const spotify = chosen && chosen !== "auto" ? chosen : window.Spicetify.Locale?.getLocale?.();
   const language = String(spotify || navigator.language).slice(0, 2);
   const failed = {
-    ko: "후리가나·번역 확장을 불러오지 못했습니다. 인터넷을 확인하고 Spotify를 다시 켜 주세요.",
-    ja: "ふりがな・翻訳の拡張機能を読み込めませんでした。インターネット接続を確認して、Spotifyを再起動してください。",
-    en: "Could not load Furigana & Translation. Check your connection and restart Spotify.",
+    ko: "Lyrics Furigana 확장을 불러오지 못했습니다. 인터넷을 확인하고 Spotify를 다시 켜 주세요.",
+    ja: "Lyrics Furigana拡張機能を読み込めませんでした。インターネット接続を確認して、Spotifyを再起動してください。",
+    en: "Could not load Lyrics Furigana. Check your connection and restart Spotify.",
   };
   window.Spicetify.showNotification(failed[language] ?? failed.en, true);
 })();

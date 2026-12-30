@@ -1,6 +1,7 @@
 import { button, checkbox, INPUT, make, openDialog, row } from "./dialog.ts";
 import { renderExceptions } from "./editor.ts";
 import {
+  APP_NAME,
   language,
   LANGUAGE_NAMES,
   type LanguageChoice,
@@ -68,7 +69,7 @@ export function openManager(
   options: ManagerOptions,
   notice = ""
 ): void {
-  const { panel, close } = openDialog(document, t("app.title"), 580);
+  const { panel, close } = openDialog(document, APP_NAME, 580);
   const body = make(document, "div", "display:flex;flex-direction:column;gap:14px");
 
   const drawnIn = language();

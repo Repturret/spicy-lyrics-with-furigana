@@ -4,6 +4,9 @@ export type Language = "ko" | "en" | "ja";
 /** "auto" follows the language Spotify is set to. */
 export type LanguageChoice = Language | "auto";
 
+/** The add-on's name, the same in every language. */
+export const APP_NAME = "Lyrics Furigana";
+
 const KEY = "SpicyFurigana:language";
 
 /** Each language under its own name, so it can be found from any other. */
@@ -14,7 +17,6 @@ export const LANGUAGE_NAMES: [Language, string][] = [
 ];
 
 export const MESSAGES = {
-  "app.title": { ko: "후리가나·번역", en: "Furigana & Translation", ja: "ふりがな・翻訳" },
   "tab.general": { ko: "일반", en: "General", ja: "一般" },
   "tab.translation": { ko: "번역", en: "Translation", ja: "翻訳" },
   "tab.exceptions": { ko: "읽기 예외", en: "Reading exceptions", ja: "読みの例外" },

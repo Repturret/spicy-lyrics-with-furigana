@@ -1,4 +1,4 @@
-# 후리가나·번역 for Spicy Lyrics
+# Lyrics Furigana for Spicy Lyrics
 
 Spotify 데스크톱의 Spicy Lyrics 가사 화면에 **일본어 후리가나**와 **가사 번역**을 더하는 Spicetify 확장입니다. Spicy Lyrics는 그대로 두고 그 위에서 따로 동작하므로, Spicy Lyrics는 Marketplace에서 평소처럼 업데이트하면 됩니다.
 
@@ -60,7 +60,7 @@ spicetify apply
 
 ## 사용법
 
-Spotify 오른쪽 위의 프로필 메뉴에서 **후리가나·번역**을 누릅니다.
+Spotify 오른쪽 위의 프로필 메뉴에서 **Lyrics Furigana**를 누릅니다.
 
 | 탭 | 내용 |
 | --- | --- |
@@ -80,7 +80,7 @@ LLM을 쓰려면 「번역」 탭에서 엔진을 고르고 API 키를 넣은 �
 ## 문제 해결
 
 - **Spotify를 업데이트한 뒤 확장이 사라짐:** `spicetify apply`를 실행합니다. 안 되면 `spicetify backup apply`.
-- **메뉴에 「후리가나·번역」이 없음:** 인터넷 연결을 확인하고 Spotify를 완전히 종료했다가 다시 켭니다.
+- **메뉴에 「Lyrics Furigana」가 없음:** 인터넷 연결을 확인하고 Spotify를 완전히 종료했다가 다시 켭니다.
 - **번역이 이상한 채로 남아 있음:** 「번역」 탭의 「번역 캐시 지우기」를 누릅니다.
 
 ## 개발
