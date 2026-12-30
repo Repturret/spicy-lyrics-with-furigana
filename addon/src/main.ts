@@ -133,7 +133,8 @@ async function main(): Promise<void> {
       onLanguage: () => {
         const before = loadSettings().target;
         setDefaultTarget(language());
-        entry.setName(t("app.title"));
+        // The label is what the item draws as its children; the declared setName does not exist.
+        (entry as unknown as { children: string }).children = t("app.title");
         applyKorean();
         if (loadSettings().target !== before) reloadTranslations();
       },
