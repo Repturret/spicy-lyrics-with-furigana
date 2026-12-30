@@ -1,32 +1,11 @@
 [
   {
-    "name": "Spicy Lyrics",
-    "description": "Spicy Lyrics is a better lyrics experience (compared to Spotify Lyrics) for Spotify. It brings word-by-word lyrics (karaoke style), beautiful animations, and more. Come and give it a try!",
-    "preview": "./previews/V3latest_smallcard_preview.webp",
-    "main": "./builds/spicy-lyrics.mjs",
+    "name": "후리가나·번역 for Spicy Lyrics",
+    "description": "Spicy Lyrics 가사에 일본어 후리가나와 번역을 더합니다. Spicy Lyrics가 먼저 설치돼 있어야 합니다.",
+    "main": "addon/spicy-furigana.js",
     "readme": "README.md",
     "branch": "main",
-    "authors": [{ "name": "Spikerko", "url": "https://github.com/Spikerko" }],
-    "tags": [
-      "lyrics",
-      "spicy-lyrics",
-      "word-to-word-lyrics",
-      "karaoke",
-      "spicetify",
-      "syllable-lyrics",
-      "syllable",
-      "smooth",
-      "beautiful",
-      "spicy",
-      "animated",
-      "background",
-      "backgrounds",
-      "dynamic",
-      "pretty",
-      "romanization",
-      "romaji",
-      "pinyin",
-      "customizable"
-    ]
+    "authors": [{ "name": "Repturret", "url": "https://github.com/Repturret" }],
+    "tags": ["lyrics", "furigana", "translation", "japanese", "korean"]
   }
 ]
