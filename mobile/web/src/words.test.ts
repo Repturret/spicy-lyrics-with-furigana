@@ -91,10 +91,16 @@ test("a reading is sung as far as the characters under it", () => {
   expect(partFilled(100, 2, 2, 5)).toBe(100);
 });
 
+const worded = {
+  start: 100,
+  text: "ab",
+  words: [{ text: "a", at: 100 }, { text: "b", at: 500 }],
+  end: 900,
+};
+const estimated = (lrc: string) => estimateWords([worded, ...parseSynced(lrc)]).slice(1);
+
 test("a line without word times is filled from its start to the next line's", () => {
-  const [first, gap, second] = estimateWords(
-    parseSynced("[00:01.00]そらをみた\n[00:03.00]\n[00:04.00]うみ")
-  );
+  const [first, gap, second] = estimated("[00:01.00]そらをみた\n[00:03.00]\n[00:04.00]うみ");
   expect(first.words).toEqual([{ text: "そらをみた", at: 1000 }]);
   expect(first.end).toBe(3000);
   expect(first.estimated).toBe(true);
@@ -103,16 +109,18 @@ test("a line without word times is filled from its start to the next line's", ()
 });
 
 test("a long wait after a line does not slow its fill to a crawl", () => {
-  const [first, last] = estimateWords(parseSynced("[00:01.00]そら\n[00:31.00]うみ と"));
+  const [first, last] = estimated("[00:01.00]そら\n[00:31.00]うみ と");
   expect(first.end).toBe(1000 + 2 * 600);
   // the last line has nothing after it, and spaces take no time
   expect(last.end).toBe(31000 + 3 * 600);
 });
 
 test("lines timed by the file, and untimed ones, are left alone", () => {
-  const timed = [
-    { start: 1000, text: "ab", words: [{ text: "a", at: 1000 }, { text: "b", at: 1500 }], end: 2000 },
-  ];
-  expect(estimateWords(timed)).toEqual(timed);
-  expect(estimateWords([{ start: undefined, text: "そら" }])).toEqual([{ start: undefined, text: "そら" }]);
+  const lines = [worded, { start: undefined, text: "そら" }];
+  expect(estimateWords(lines)).toEqual(lines);
+});
+
+test("a song timed by the line throughout stays line by line", () => {
+  const lines = parseSynced("[00:01.00]そら\n[00:03.00]うみ");
+  expect(estimateWords(lines)).toEqual(lines);
 });

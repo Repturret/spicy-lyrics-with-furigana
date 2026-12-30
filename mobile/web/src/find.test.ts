@@ -83,15 +83,7 @@ test("a failing request is an error, not an empty result", async () => {
 });
 
 test("a result's lines are its timed ones when it has them", () => {
-  expect(linesOf(candidate(1))).toEqual([
-    {
-      start: 1000,
-      text: "kimi",
-      words: [{ text: "kimi", at: 1000 }],
-      end: 1000 + 4 * 600,
-      estimated: true,
-    },
-  ]);
+  expect(linesOf(candidate(1))).toEqual([{ start: 1000, text: "kimi" }]);
   expect(linesOf(candidate(1, { syncedLyrics: null }))).toEqual([{ start: undefined, text: "kimi" }]);
 });
 

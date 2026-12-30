@@ -84,16 +84,19 @@ export function withWords(lines: Line[], file: string): Line[] {
 const SLOWEST_MS = 600;
 
 /**
- * Gives the timed lines that have no word times a fill all the same: an even sweep from the line's
- * start to the next one's. It is a guess at the timing, and says so with `estimated`.
+ * In a song with some lines timed word by word, gives the other timed lines a fill all the same: an
+ * even sweep from the line's start to the next one's. It is a guess at the timing, and says so with
+ * `estimated`. A song timed by the line throughout is left as it is.
  */
-export const estimateWords = (lines: Line[]): Line[] =>
-  lines.map((line, i) => {
+export function estimateWords(lines: Line[]): Line[] {
+  if (!lines.some((line) => line.words)) return lines;
+  return lines.map((line, i) => {
     const length = squeeze(line.text).length;
     if (line.words || line.start === undefined || length === 0) return line;
     const end = Math.min(lines[i + 1]?.start ?? Infinity, line.start + length * SLOWEST_MS);
     return { ...line, words: [{ text: line.text, at: line.start }], end, estimated: true };
   });
+}
 
 /** How far each word has been sung, in percent. */
 export const filled = (words: Word[], end: number, positionMs: number): number[] =>
